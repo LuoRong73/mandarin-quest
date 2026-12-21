@@ -127,7 +127,7 @@ let writingWordIndex=0, writingChars=[], writingCharIndex=0, writer=null, writin
 const WRITING_KEY='mandarinQuest.writing.v1';
 function writingStats(){try{return JSON.parse(localStorage.getItem(WRITING_KEY)||'{}');}catch(e){return {};}}
 function saveWritingStats(data){localStorage.setItem(WRITING_KEY,JSON.stringify(data));}
-function getWritingCharacters(word){return Array.from(word.hanzi||'').filter(ch=>/\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}/u.test(ch));}
+function getWritingCharacters(word){return Array.from(word.hanzi||'').filter(ch=>/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(ch));}
 function initWriting(){
  if(!words.length){$('writingStatus').textContent='Add vocabulary first, then choose a word to practise.';return;}
  const select=$('writingWord'), previous=select.value;
