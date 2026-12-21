@@ -19,12 +19,23 @@ input,select{width:100%;padding:13px;border:1px solid #cbd9d1;border-radius:12px
 label{font-size:.9rem;font-weight:650}.stat{flex:1;min-width:100px;background:var(--mint);border-radius:14px;padding:13px}.stat strong{display:block;font-size:1.5rem}.small{font-size:.88rem}.tag{display:inline-block;background:#edf3ef;border-radius:20px;padding:4px 9px;font-size:.78rem;color:#426356}
 footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 @media(min-width:650px){.big{font-size:3.3rem}.panel{padding:24px}}
+
+/* Hanzi handwriting practice */
+.writer-panel{max-width:430px;margin:14px auto;text-align:center}
+#characterTarget{width:min(82vw,320px);height:min(82vw,320px);max-width:320px;max-height:320px;margin:12px auto;touch-action:none}
+#characterTarget svg{width:100%;height:100%;display:block}
+.mode-buttons button{flex:1;min-width:90px}
+.write-status{min-height:28px;font-weight:650;color:var(--green)}
+.char-strip{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+.char-chip{font-size:1.25rem;padding:9px 13px;border:1px solid var(--line);background:#f1f6f3;border-radius:10px}
+.char-chip.active{background:var(--green);color:#fff}
+#writingWord{font-size:1.05rem}
 </style></head>
 <body>
 <header><h1>🌱 Mandarin Quest</h1><p>Your vocabulary. Your pace. Built around your Pleco words.</p></header>
 <main>
 <div class="tabs">
-<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
+<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="writing">✍️ Writing</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
 </div>
 <section id="study">
 <div class="row between"><div><span class="tag">Level 36 starting point</span><h2>Flashcard review</h2></div><span class="muted small" id="studyCount"></span></div>
@@ -43,6 +54,40 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <div class="big" id="quizWord">迫害</div><div class="pinyin" id="quizPinyin"></div><div id="choices"></div><p id="feedback" class="center" aria-live="polite"></p><button class="primary hidden" id="nextQuestion" style="width:100%">Next question</button></div>
 <button id="switchQuiz">Switch direction</button>
 </section>
+
+<section id="writing" class="hidden">
+<h2>Character writing</h2>
+<p class="muted">Learn the correct stroke order, then practise tracing and writing from memory. Touch and draw directly on the grid.</p>
+<div class="panel">
+<label for="writingWord">Choose a word from your vocabulary</label>
+<select id="writingWord"></select>
+<div class="center" id="writingWord" aria-live="polite"></div>
+<div class="char-strip" id="characterStrip"></div>
+<div class="writer-panel">
+<div class="tag" id="writingModeLabel">Watch stroke order</div>
+<div id="characterTarget" aria-label="Chinese character writing practice"></div>
+<div class="write-status" id="writingStatus" aria-live="polite">Choose a character to begin.</div>
+</div>
+<div class="row mode-buttons">
+<button class="primary" id="watchMode">Watch</button>
+<button id="traceMode">Guided trace</button>
+<button id="memoryMode">From memory</button>
+</div>
+<div class="row" style="margin-top:9px">
+<button id="replayWriting" style="flex:1">↻ Replay strokes</button>
+<button id="resetWriting" style="flex:1">Try again</button>
+</div>
+<p class="small muted">Guided trace shows the character outline. From memory hides it. Both check stroke order and shape and let you retry.</p>
+</div>
+<div class="panel">
+<h3>Writing progress</h3>
+<div class="row">
+<div class="stat"><strong id="writingCharsDone">0</strong><span class="small">Characters practised</span></div>
+<div class="stat"><strong id="writingAttempts">0</strong><span class="small">Completed attempts</span></div>
+</div>
+<p class="small muted">Progress is saved on this device separately from your flashcard ratings.</p>
+</div>
+</section>
 <section id="library" class="hidden">
 <div class="row between"><h2>My vocabulary</h2><span class="tag" id="wordCount"></span></div>
 <input id="search" placeholder="Search Hanzi, pinyin, or meaning">
@@ -56,6 +101,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <div class="panel"><h3>Learning approach</h3><p>Words marked “Need practice” return sooner. Words marked “I knew it” move farther apart. This is a lightweight starter review schedule, not a full Pleco sync.</p><p class="muted small">Your progress is stored on this device in this browser. Export your vocabulary periodically as a backup.</p></div>
 </section>
 </main><footer>Mandarin Quest · Personal vocabulary trainer</footer>
+<script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 let words=[], idx=0, revealed=false, quizDirection=0, score=0, current=null;
@@ -67,7 +113,7 @@ function render(){if(!words.length)return;idx=Math.max(0,Math.min(idx,words.leng
 function rate(known){const w=words[idx];w.reviews=(w.reviews||0)+1;w.known=known;if(known){w.streak=(w.streak||0)+1;const days=[1,3,7,14,30];w.nextReview=Date.now()+days[Math.min(w.streak-1,4)]*86400000;}else{w.streak=0;w.nextReview=Date.now()+10*60000;}save();idx=(idx+1)%words.length;revealed=false;render();}
 $('reveal').onclick=()=>{revealed=true;render();};$('known').onclick=()=>rate(true);$('missed').onclick=()=>rate(false);
 $('next').onclick=()=>{idx=(idx+1)%words.length;revealed=false;render();};$('prev').onclick=()=>{idx=(idx-1+words.length)%words.length;revealed=false;render();};$('shuffle').onclick=()=>{idx=Math.floor(Math.random()*words.length);revealed=false;render();};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();render();});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','writing','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();if(b.dataset.tab==='writing')initWriting();render();});
 function newQuestion(){if(words.length<4){$('feedback').textContent='Add at least four words to play the challenge.';return;}current=words[Math.floor(Math.random()*words.length)];$('quizWord').textContent=quizDirection?current.meaning:current.hanzi;$('quizPinyin').textContent=quizDirection?'':' ';$('quizMode').textContent=quizDirection?'English → Hanzi':'Hanzi → English';$('quizScore').textContent='Score: '+score;$('feedback').textContent='';$('nextQuestion').classList.add('hidden');let pool=[current];while(pool.length<4){let x=words[Math.floor(Math.random()*words.length)];if(!pool.includes(x))pool.push(x);}pool.sort(()=>Math.random()-.5);$('choices').innerHTML='';pool.forEach(w=>{let b=document.createElement('button');b.className='choice';b.textContent=quizDirection?w.hanzi:w.meaning;b.onclick=()=>{document.querySelectorAll('.choice').forEach(c=>c.disabled=true);if(w===current){b.classList.add('correct');$('feedback').textContent='Correct! 很好！';score++;}else{b.classList.add('wrong');$('feedback').textContent='Correct answer: '+(quizDirection?current.hanzi:current.meaning);} $('quizScore').textContent='Score: '+score;$('nextQuestion').classList.remove('hidden');};$('choices').appendChild(b);});}
 $('nextQuestion').onclick=newQuestion;$('switchQuiz').onclick=()=>{quizDirection=1-quizDirection;newQuestion();};
 function renderList(){let q=$('search').value?.toLowerCase()||'';$('wordList').innerHTML='';words.filter(w=>(w.hanzi+w.pinyin+w.meaning).toLowerCase().includes(q)).forEach(w=>{let d=document.createElement('div');d.className='panel';d.innerHTML=`<strong style="font-size:1.35rem"></strong><div class="muted small"></div><div></div>`;d.children[0].textContent=w.hanzi;d.children[1].textContent=w.pinyin;d.children[2].textContent=w.meaning;$('wordList').appendChild(d);});}
@@ -75,6 +121,61 @@ $('search').oninput=renderList;
 $('addWord').onclick=()=>{let hanzi=$('newHanzi').value.trim(),pinyin=$('newPinyin').value.trim(),meaning=$('newMeaning').value.trim();if(!hanzi||!meaning){$('importStatus').textContent='Please enter characters and a meaning.';return;}words.push({hanzi,pinyin,meaning,category:$('newCategory').value});save();['newHanzi','newPinyin','newMeaning'].forEach(id=>$(id).value='');idx=words.length-1;render();$('importStatus').textContent='Word added.';};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=await f.text(),added=0;try{if(f.name.endsWith('.json')){let data=JSON.parse(txt);data.forEach(w=>{if(w.hanzi&&!words.some(x=>x.hanzi===w.hanzi))words.push(w),added++;});}else{txt.split(/\r?\n/).forEach(line=>{let cols=line.split(/\t|,/);if(cols.length>=3){let hanzi=cols[0].replace(/^\uFEFF/,'').trim(),pinyin=cols[1].trim(),meaning=cols.slice(2).join(',').trim();if(hanzi&&meaning&&!words.some(w=>w.hanzi===hanzi)){words.push({hanzi,pinyin,meaning,category:'Imported'});added++;}}});}}catch(err){$('importStatus').textContent='Could not read this file. Try a UTF-8 TSV or CSV export.';return;}save();render();$('importStatus').textContent=`Imported ${added} new entries. Existing words were kept.`;};
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify(words,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mandarin-quest-vocabulary.json';a.click();URL.revokeObjectURL(a.href);};
+
+/* Handwriting practice powered by Hanzi Writer and licensed Make Me a Hanzi stroke data. */
+let writingWordIndex=0, writingChars=[], writingCharIndex=0, writer=null, writingMode='watch', writingReady=false;
+const WRITING_KEY='mandarinQuest.writing.v1';
+function writingStats(){try{return JSON.parse(localStorage.getItem(WRITING_KEY)||'{}');}catch(e){return {};}}
+function saveWritingStats(data){localStorage.setItem(WRITING_KEY,JSON.stringify(data));}
+function getWritingCharacters(word){return Array.from(word.hanzi||'').filter(ch=>/\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}/u.test(ch));}
+function initWriting(){
+ if(!words.length){$('writingStatus').textContent='Add vocabulary first, then choose a word to practise.';return;}
+ const select=$('writingWord'), previous=select.value;
+ select.innerHTML='';
+ words.forEach((w,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=w.hanzi+' · '+(w.pinyin||w.meaning||'');select.appendChild(o);});
+ if(previous!==''&&Number(previous)<words.length)select.value=previous;
+ writingWordIndex=Number(select.value||0);
+ select.onchange=()=>{writingWordIndex=Number(select.value);loadWritingWord();};
+ $('watchMode').onclick=()=>setWritingMode('watch');
+ $('traceMode').onclick=()=>setWritingMode('trace');
+ $('memoryMode').onclick=()=>setWritingMode('memory');
+ $('replayWriting').onclick=()=>startWriting();
+ $('resetWriting').onclick=()=>startWriting();
+ loadWritingWord();renderWritingStats();
+}
+function loadWritingWord(){
+ const w=words[writingWordIndex];if(!w)return;
+ writingChars=getWritingCharacters(w);writingCharIndex=0;
+ $('writingWord').textContent=(w.hanzi||'')+'  ·  '+(w.pinyin||'')+'  ·  '+(w.meaning||'');
+ renderCharacterStrip();
+ if(!writingChars.length){$('writingStatus').textContent='No Chinese characters found in this entry.';return;}
+ startWriting();
+}
+function renderCharacterStrip(){
+ const strip=$('characterStrip');strip.innerHTML='';
+ writingChars.forEach((ch,i)=>{const b=document.createElement('button');b.className='char-chip'+(i===writingCharIndex?' active':'');b.textContent=ch;b.setAttribute('aria-label','Practise '+ch);b.onclick=()=>{writingCharIndex=i;renderCharacterStrip();startWriting();};strip.appendChild(b);});
+}
+function setWritingMode(mode){writingMode=mode;startWriting();}
+function startWriting(){
+ if(!writingChars.length||!window.HanziWriter)return;
+ const ch=writingChars[writingCharIndex];
+ $('writingModeLabel').textContent=writingMode==='watch'?'Watch stroke order':writingMode==='trace'?'Guided tracing · outline shown':'From memory · outline hidden';
+ $('writingStatus').textContent='Loading stroke-order data…';writingReady=false;
+ $('watchMode').classList.toggle('primary',writingMode==='watch');$('traceMode').classList.toggle('primary',writingMode==='trace');$('memoryMode').classList.toggle('primary',writingMode==='memory');
+ if(writer){try{writer=null;}catch(e){}}
+ $('characterTarget').innerHTML='';
+ const showOutline=writingMode!=='memory';
+ writer=HanziWriter.create('characterTarget',ch,{width:300,height:300,padding:18,showCharacter:false,showOutline,strokeColor:'#246b57',radicalColor:'#58a987',outlineColor:'#d9e4dd',drawingColor:'#18332b',drawingWidth:22,strokeAnimationSpeed:0.8,showHintAfterMisses:writingMode==='memory'?false:3,
+ charDataLoader:(character,onLoad,onError)=>{
+   const url='https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/'+encodeURIComponent(character)+'.json';
+   fetch(url).then(r=>{if(!r.ok)throw new Error('No stroke data for '+character);return r.json();}).then(onLoad).catch(onError);
+ },
+ onLoadCharDataSuccess:()=>{writingReady=true;$('writingStatus').textContent=writingMode==='watch'?'Playing stroke-order demonstration…':'Draw each stroke in the correct order.';if(writingMode==='watch'){writer.animateCharacter({onComplete:()=>{$('writingStatus').textContent='Demonstration complete. Try tracing it!';}});}else{writer.quiz({showHintAfterMisses:writingMode==='memory'?false:3,onComplete:data=>{const st=writingStats();st.completed=(st.completed||0)+1;st.characters=st.characters||{};st.characters[ch]=(st.characters[ch]||0)+1;saveWritingStats(st);$('writingStatus').textContent='很好！ Character complete. Mistakes: '+data.totalMistakes+'. You can retry or choose the next character.';renderWritingStats();}});}},
+ onLoadCharDataError:()=>{$('writingStatus').textContent='Stroke-order data could not be loaded. Connect to the internet once for this character, then it will be available offline.';}
+ });
+}
+function renderWritingStats(){const st=writingStats();$('writingCharsDone').textContent=Object.keys(st.characters||{}).length;$('writingAttempts').textContent=st.completed||0;}
+
 function stats(){$('totalStat').textContent=words.length;$('knownStat').textContent=words.filter(w=>w.known).length;$('dueStat').textContent=words.filter(w=>!w.known||due(w)).length;}
 load();setTimeout(render,500);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
