@@ -1,0 +1,9 @@
+{
+  "name": "Mandarin Quest",
+  "short_name": "Mandarin Quest",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f8f6",
+  "theme_color": "#246b57",
+  "icons": []
+}

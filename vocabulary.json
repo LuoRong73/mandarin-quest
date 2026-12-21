@@ -1,0 +1,266 @@
+[
+  {
+    "hanzi": "必要",
+    "pinyin": "bìyào",
+    "meaning": "necessary; essential; indispensable",
+    "example": "必要时",
+    "exampleMeaning": "when needed; if the need arises",
+    "category": "General"
+  },
+  {
+    "hanzi": "完美",
+    "pinyin": "wánměi",
+    "meaning": "perfect; consummate",
+    "example": "他的演奏很完美。",
+    "exampleMeaning": "He gave a perfect performance.",
+    "category": "General"
+  },
+  {
+    "hanzi": "未来",
+    "pinyin": "wèilái",
+    "meaning": "future; coming; approaching",
+    "example": "美好的未来",
+    "exampleMeaning": "a glorious future",
+    "category": "General"
+  },
+  {
+    "hanzi": "末日",
+    "pinyin": "mòrì",
+    "meaning": "Doomsday; Day of Judgment; end; doom",
+    "example": "末日审判",
+    "exampleMeaning": "the Last Judgment",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "迫害",
+    "pinyin": "pòhài",
+    "meaning": "to persecute; ill-treat",
+    "example": "遭受迫害",
+    "exampleMeaning": "to suffer persecution; be persecuted",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "同样",
+    "pinyin": "tóngyàng",
+    "meaning": "same; equal; similar",
+    "example": "同样的方法",
+    "exampleMeaning": "the same method",
+    "category": "General"
+  },
+  {
+    "hanzi": "今晚",
+    "pinyin": "jīnwǎn",
+    "meaning": "this evening; tonight",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "General"
+  },
+  {
+    "hanzi": "与",
+    "pinyin": "yǔ",
+    "meaning": "and; with; together with; give; offer (context-dependent)",
+    "example": "与此同时",
+    "exampleMeaning": "at the same time; meanwhile",
+    "category": "General"
+  },
+  {
+    "hanzi": "年轻人",
+    "pinyin": "niánqīng rén",
+    "meaning": "young people",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "General"
+  },
+  {
+    "hanzi": "新人",
+    "pinyin": "xīnrén",
+    "meaning": "newcomer; new member; new person (context-dependent)",
+    "example": "一代新人在茁壮成长。",
+    "exampleMeaning": "A new generation is reaching maturity.",
+    "category": "General"
+  },
+  {
+    "hanzi": "长者",
+    "pinyin": "zhǎngzhě",
+    "meaning": "elder; senior; venerable elder",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "国外",
+    "pinyin": "guówài",
+    "meaning": "abroad; overseas; foreign countries",
+    "example": "国外来信",
+    "exampleMeaning": "a letter from abroad",
+    "category": "General"
+  },
+  {
+    "hanzi": "服事",
+    "pinyin": "fúshì",
+    "meaning": "to serve; wait upon; attend",
+    "example": "服侍父母",
+    "exampleMeaning": "to attend to one's parents",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "以及",
+    "pinyin": "yǐjí",
+    "meaning": "as well as; along with; and",
+    "example": "以及各种小农具",
+    "exampleMeaning": "as well as various small farm tools",
+    "category": "General"
+  },
+  {
+    "hanzi": "归来",
+    "pinyin": "guīlái",
+    "meaning": "to return; come back",
+    "example": "海外归来",
+    "exampleMeaning": "return from overseas",
+    "category": "General"
+  },
+  {
+    "hanzi": "继续",
+    "pinyin": "jìxù",
+    "meaning": "to continue; go on; continuation",
+    "example": "继续工作",
+    "exampleMeaning": "continue working",
+    "category": "General"
+  },
+  {
+    "hanzi": "降福",
+    "pinyin": "jiàngfú",
+    "meaning": "to bestow blessings; blessings from heaven",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "每个人",
+    "pinyin": "měi ge rén",
+    "meaning": "everybody; everyone",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "General"
+  },
+  {
+    "hanzi": "境遇",
+    "pinyin": "jìngyù",
+    "meaning": "circumstances; one's lot",
+    "example": "悲惨的境遇",
+    "exampleMeaning": "a miserable lot; hard circumstances",
+    "category": "General"
+  },
+  {
+    "hanzi": "健康状况",
+    "pinyin": "jiànkāng zhuàngkuàng",
+    "meaning": "state of health; physical condition",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "General"
+  },
+  {
+    "hanzi": "如何",
+    "pinyin": "rúhé",
+    "meaning": "how; what; how about (often literary)",
+    "example": "进展如何？",
+    "exampleMeaning": "How are things getting on?",
+    "category": "General"
+  },
+  {
+    "hanzi": "坚强",
+    "pinyin": "jiānqiáng",
+    "meaning": "strong; firm; staunch; to strengthen",
+    "example": "坚强的意志",
+    "exampleMeaning": "strong will",
+    "category": "General"
+  },
+  {
+    "hanzi": "有国家能保证人人都有美好的生活吗？",
+    "pinyin": "yǒu guójiā néng bǎozhèng rénrén dōu yǒu měihǎo de shēnghuó ma?",
+    "meaning": "Can any government guarantee a good life for everyone?",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "解释",
+    "pinyin": "jiěshì",
+    "meaning": "to explain; explanation; to interpret",
+    "example": "解释一下就行了。",
+    "exampleMeaning": "A little explanation will clear things up.",
+    "category": "General"
+  },
+  {
+    "hanzi": "必须",
+    "pinyin": "bìxū",
+    "meaning": "must; have to; it is imperative",
+    "example": "学习必须刻苦。",
+    "exampleMeaning": "Learning requires diligence.",
+    "category": "General"
+  },
+  {
+    "hanzi": "音响",
+    "pinyin": "yīnxiǎng",
+    "meaning": "sound; acoustics; hi-fi system (context-dependent)",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "General"
+  },
+  {
+    "hanzi": "昙花一现",
+    "pinyin": "tánhuā-yīxiàn",
+    "meaning": "to exist briefly; be a flash in the pan; momentary",
+    "example": "昙花一现的人物",
+    "exampleMeaning": "a transient or short-lived celebrity",
+    "category": "Idioms"
+  },
+  {
+    "hanzi": "克服",
+    "pinyin": "kèfú",
+    "meaning": "to overcome; surmount; conquer",
+    "example": "克服困难",
+    "exampleMeaning": "overcome difficulties",
+    "category": "General"
+  },
+  {
+    "hanzi": "属灵",
+    "pinyin": "shǔlíng",
+    "meaning": "spiritual",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "Bible & Ministry"
+  },
+  {
+    "hanzi": "彼此彼此",
+    "pinyin": "bǐcǐ bǐcǐ",
+    "meaning": "you and me both; that makes two of us",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "Idioms"
+  },
+  {
+    "hanzi": "团体",
+    "pinyin": "tuántǐ",
+    "meaning": "organization; group; team",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "General"
+  },
+  {
+    "hanzi": "女士",
+    "pinyin": "nǚshì",
+    "meaning": "lady; madam; Ms.",
+    "example": "女士们，先生们",
+    "exampleMeaning": "ladies and gentlemen",
+    "category": "General"
+  },
+  {
+    "hanzi": "你觉得解决哪个问题最重要？",
+    "pinyin": "nǐ juéde jiějué nǎge wèntí zuì zhòngyào?",
+    "meaning": "Which problem do you think is most important to solve?",
+    "example": "",
+    "exampleMeaning": "",
+    "category": "Ministry Phrases"
+  }
+]

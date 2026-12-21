@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#246b57"><link rel="manifest" href="manifest.webmanifest">
+<title>Mandarin Quest</title>
+<style>
+:root{--green:#246b57;--mint:#e8f4ef;--ink:#18332b;--muted:#66756f;--paper:#f6f8f6;--line:#dce6e0;--gold:#f3c969}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{background:var(--green);color:white;padding:18px max(18px,calc((100% - 900px)/2));}
+header h1{margin:0;font-size:1.45rem}header p{margin:4px 0 0;color:#d9eee5;font-size:.9rem}
+main{max-width:900px;margin:auto;padding:18px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:16px}
+button,.tab{border:0;border-radius:12px;padding:12px 15px;font-weight:650;background:#e5eee9;color:var(--ink);cursor:pointer}
+.tab.active,.primary{background:var(--green);color:white}.panel{background:white;border:1px solid var(--line);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 3px 14px #18332b0b}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.between{justify-content:space-between}.muted{color:var(--muted)}.big{font-size:2.6rem;font-weight:750;text-align:center;margin:20px 0 6px}.pinyin{text-align:center;color:var(--muted);font-size:1.1rem}.meaning{text-align:center;font-size:1.25rem;margin:12px 0}
+.center{text-align:center}.hidden{display:none!important}.progress{height:9px;background:#e8eee9;border-radius:20px;overflow:hidden}.progress>i{display:block;height:100%;background:#58a987;width:0}
+.choice{display:block;width:100%;text-align:left;margin:8px 0;background:#f1f6f3;border:1px solid var(--line)}.choice:disabled{opacity:1}.correct{background:#dff3e7!important;border-color:#5ba67b}.wrong{background:#fae5e2!important;border-color:#d77c70}
+input,select{width:100%;padding:13px;border:1px solid #cbd9d1;border-radius:12px;font:inherit;margin:6px 0 12px;background:white}
+label{font-size:.9rem;font-weight:650}.stat{flex:1;min-width:100px;background:var(--mint);border-radius:14px;padding:13px}.stat strong{display:block;font-size:1.5rem}.small{font-size:.88rem}.tag{display:inline-block;background:#edf3ef;border-radius:20px;padding:4px 9px;font-size:.78rem;color:#426356}
+footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
+@media(min-width:650px){.big{font-size:3.3rem}.panel{padding:24px}}
+</style></head>
+<body>
+<header><h1>🌱 Mandarin Quest</h1><p>Your vocabulary. Your pace. Built around your Pleco words.</p></header>
+<main>
+<div class="tabs">
+<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
+</div>
+<section id="study">
+<div class="row between"><div><span class="tag">Level 36 starting point</span><h2>Flashcard review</h2></div><span class="muted small" id="studyCount"></span></div>
+<div class="progress"><i id="studyBar"></i></div>
+<div class="panel center">
+<div class="muted small" id="cardCategory">Vocabulary</div><div class="big" id="cardFront">必要</div><div class="pinyin hidden" id="cardPinyin"></div>
+<div class="meaning hidden" id="cardMeaning"></div><div class="muted small hidden" id="cardExample"></div>
+<button class="primary" id="reveal" style="width:100%;margin-top:20px">Reveal answer</button>
+<div class="row hidden" id="rate" style="margin-top:12px"><button id="missed" style="flex:1">✕ Need practice</button><button id="known" class="primary" style="flex:1">✓ I knew it</button></div>
+</div>
+<div class="row between"><button id="prev">← Previous</button><button id="shuffle">Shuffle</button><button id="next">Next →</button></div>
+</section>
+<section id="quiz" class="hidden">
+<h2>Vocabulary challenge</h2><p class="muted">Choose the correct meaning. Questions come from your imported vocabulary.</p>
+<div class="panel"><div class="row between"><span class="tag" id="quizMode">Hanzi → English</span><span id="quizScore" class="muted small">Score: 0</span></div>
+<div class="big" id="quizWord">迫害</div><div class="pinyin" id="quizPinyin"></div><div id="choices"></div><p id="feedback" class="center" aria-live="polite"></p><button class="primary hidden" id="nextQuestion" style="width:100%">Next question</button></div>
+<button id="switchQuiz">Switch direction</button>
+</section>
+<section id="library" class="hidden">
+<div class="row between"><h2>My vocabulary</h2><span class="tag" id="wordCount"></span></div>
+<input id="search" placeholder="Search Hanzi, pinyin, or meaning">
+<div id="wordList"></div>
+<div class="panel"><h3>Add a word</h3><label>Chinese characters</label><input id="newHanzi" placeholder="例如：坚持"><label>Pinyin</label><input id="newPinyin" placeholder="jiānchí"><label>English meaning</label><input id="newMeaning" placeholder="to persist; persevere"><label>Category</label><select id="newCategory"><option>General</option><option>Bible & Ministry</option><option>Idioms</option><option>Ministry Phrases</option></select><button class="primary" id="addWord">Add to my words</button></div>
+<div class="panel"><h3>Import more Pleco cards</h3><p class="small muted">Choose a Pleco text export or a CSV/TSV file. The app will try to read Hanzi, pinyin, and definitions.</p><input type="file" id="importFile" accept=".txt,.csv,.tsv"><button id="export" >Export my vocabulary (JSON)</button><p class="small" id="importStatus"></p></div>
+</section>
+<section id="progress" class="hidden">
+<h2>Your progress</h2><div class="row">
+<div class="stat"><strong id="totalStat">0</strong><span class="small">Words</span></div><div class="stat"><strong id="knownStat">0</strong><span class="small">Marked known</span></div><div class="stat"><strong id="dueStat">0</strong><span class="small">Need review</span></div></div>
+<div class="panel"><h3>Learning approach</h3><p>Words marked “Need practice” return sooner. Words marked “I knew it” move farther apart. This is a lightweight starter review schedule, not a full Pleco sync.</p><p class="muted small">Your progress is stored on this device in this browser. Export your vocabulary periodically as a backup.</p></div>
+</section>
+</main><footer>Mandarin Quest · Personal vocabulary trainer</footer>
+<script>
+const $=id=>document.getElementById(id);
+let words=[], idx=0, revealed=false, quizDirection=0, score=0, current=null;
+const KEY='mandarinQuest.v1';
+function load(){try{const saved=JSON.parse(localStorage.getItem(KEY)||'{}');words=saved.words||[];if(!words.length)fetch('vocabulary.json').then(r=>r.json()).then(data=>{words=data;save();render();});}catch(e){words=[];}}
+function save(){localStorage.setItem(KEY,JSON.stringify({words}));}
+function due(w){return !w.nextReview||w.nextReview<=Date.now();}
+function render(){if(!words.length)return;idx=Math.max(0,Math.min(idx,words.length-1));const w=words[idx];$('cardCategory').textContent=w.category||'Vocabulary';$('cardFront').textContent=w.hanzi;$('cardPinyin').textContent=w.pinyin||'';$('cardMeaning').textContent=w.meaning||'';$('cardExample').textContent=w.example?(w.example+' — '+(w.exampleMeaning||'')):'';$('cardPinyin').classList.toggle('hidden',!revealed);$('cardMeaning').classList.toggle('hidden',!revealed);$('cardExample').classList.toggle('hidden',!revealed||!w.example);$('reveal').classList.toggle('hidden',revealed);$('rate').classList.toggle('hidden',!revealed);$('studyCount').textContent=`${idx+1} / ${words.length}`;$('studyBar').style.width=((idx+1)/words.length*100)+'%';$('wordCount').textContent=words.length+' words';renderList();stats();}
+function rate(known){const w=words[idx];w.reviews=(w.reviews||0)+1;w.known=known;if(known){w.streak=(w.streak||0)+1;const days=[1,3,7,14,30];w.nextReview=Date.now()+days[Math.min(w.streak-1,4)]*86400000;}else{w.streak=0;w.nextReview=Date.now()+10*60000;}save();idx=(idx+1)%words.length;revealed=false;render();}
+$('reveal').onclick=()=>{revealed=true;render();};$('known').onclick=()=>rate(true);$('missed').onclick=()=>rate(false);
+$('next').onclick=()=>{idx=(idx+1)%words.length;revealed=false;render();};$('prev').onclick=()=>{idx=(idx-1+words.length)%words.length;revealed=false;render();};$('shuffle').onclick=()=>{idx=Math.floor(Math.random()*words.length);revealed=false;render();};
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();render();});
+function newQuestion(){if(words.length<4){$('feedback').textContent='Add at least four words to play the challenge.';return;}current=words[Math.floor(Math.random()*words.length)];$('quizWord').textContent=quizDirection?current.meaning:current.hanzi;$('quizPinyin').textContent=quizDirection?'':' ';$('quizMode').textContent=quizDirection?'English → Hanzi':'Hanzi → English';$('quizScore').textContent='Score: '+score;$('feedback').textContent='';$('nextQuestion').classList.add('hidden');let pool=[current];while(pool.length<4){let x=words[Math.floor(Math.random()*words.length)];if(!pool.includes(x))pool.push(x);}pool.sort(()=>Math.random()-.5);$('choices').innerHTML='';pool.forEach(w=>{let b=document.createElement('button');b.className='choice';b.textContent=quizDirection?w.hanzi:w.meaning;b.onclick=()=>{document.querySelectorAll('.choice').forEach(c=>c.disabled=true);if(w===current){b.classList.add('correct');$('feedback').textContent='Correct! 很好！';score++;}else{b.classList.add('wrong');$('feedback').textContent='Correct answer: '+(quizDirection?current.hanzi:current.meaning);} $('quizScore').textContent='Score: '+score;$('nextQuestion').classList.remove('hidden');};$('choices').appendChild(b);});}
+$('nextQuestion').onclick=newQuestion;$('switchQuiz').onclick=()=>{quizDirection=1-quizDirection;newQuestion();};
+function renderList(){let q=$('search').value?.toLowerCase()||'';$('wordList').innerHTML='';words.filter(w=>(w.hanzi+w.pinyin+w.meaning).toLowerCase().includes(q)).forEach(w=>{let d=document.createElement('div');d.className='panel';d.innerHTML=`<strong style="font-size:1.35rem"></strong><div class="muted small"></div><div></div>`;d.children[0].textContent=w.hanzi;d.children[1].textContent=w.pinyin;d.children[2].textContent=w.meaning;$('wordList').appendChild(d);});}
+$('search').oninput=renderList;
+$('addWord').onclick=()=>{let hanzi=$('newHanzi').value.trim(),pinyin=$('newPinyin').value.trim(),meaning=$('newMeaning').value.trim();if(!hanzi||!meaning){$('importStatus').textContent='Please enter characters and a meaning.';return;}words.push({hanzi,pinyin,meaning,category:$('newCategory').value});save();['newHanzi','newPinyin','newMeaning'].forEach(id=>$(id).value='');idx=words.length-1;render();$('importStatus').textContent='Word added.';};
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=await f.text(),added=0;try{if(f.name.endsWith('.json')){let data=JSON.parse(txt);data.forEach(w=>{if(w.hanzi&&!words.some(x=>x.hanzi===w.hanzi))words.push(w),added++;});}else{txt.split(/\r?\n/).forEach(line=>{let cols=line.split(/\t|,/);if(cols.length>=3){let hanzi=cols[0].replace(/^\uFEFF/,'').trim(),pinyin=cols[1].trim(),meaning=cols.slice(2).join(',').trim();if(hanzi&&meaning&&!words.some(w=>w.hanzi===hanzi)){words.push({hanzi,pinyin,meaning,category:'Imported'});added++;}}});}}catch(err){$('importStatus').textContent='Could not read this file. Try a UTF-8 TSV or CSV export.';return;}save();render();$('importStatus').textContent=`Imported ${added} new entries. Existing words were kept.`;};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(words,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mandarin-quest-vocabulary.json';a.click();URL.revokeObjectURL(a.href);};
+function stats(){$('totalStat').textContent=words.length;$('knownStat').textContent=words.filter(w=>w.known).length;$('dueStat').textContent=words.filter(w=>!w.known||due(w)).length;}
+load();setTimeout(render,500);
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
