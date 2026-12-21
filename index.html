@@ -61,7 +61,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <div class="panel">
 <label for="writingWord">Choose a word from your vocabulary</label>
 <select id="writingWord"></select>
-<div class="center" id="writingWord" aria-live="polite"></div>
+<div class="center" id="writingWordLabel" aria-live="polite"></div>
 <div class="char-strip" id="characterStrip"></div>
 <div class="writer-panel">
 <div class="tag" id="writingModeLabel">Watch stroke order</div>
@@ -146,7 +146,7 @@ function initWriting(){
 function loadWritingWord(){
  const w=words[writingWordIndex];if(!w)return;
  writingChars=getWritingCharacters(w);writingCharIndex=0;
- $('writingWord').textContent=(w.hanzi||'')+'  ·  '+(w.pinyin||'')+'  ·  '+(w.meaning||'');
+ $('writingWordLabel').textContent=(w.hanzi||'')+'  ·  '+(w.pinyin||'')+'  ·  '+(w.meaning||'');
  renderCharacterStrip();
  if(!writingChars.length){$('writingStatus').textContent='No Chinese characters found in this entry.';return;}
  startWriting();
