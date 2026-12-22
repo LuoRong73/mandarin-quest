@@ -50,6 +50,19 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 .family-options button{width:100%;margin:6px 0;text-align:left}
 .family-feedback{min-height:26px;font-weight:650;color:var(--green)}
 
+
+/* Personal Pinyin recall focus */
+.pinyin-focus-word{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:#f7faf8}
+.pinyin-focus-word strong{font-size:1.15rem}
+.pinyin-focus-group{border:1px solid var(--line);border-radius:14px;padding:13px;margin:10px 0;background:#fbfdfb}
+.pinyin-focus-group h4{margin:0 0 8px}
+.pinyin-focus-related{display:flex;flex-wrap:wrap;gap:8px}
+.pinyin-focus-chip{background:#edf4ef;border:1px solid #d8e6dc;border-radius:11px;padding:9px 11px;min-width:105px}
+.pinyin-focus-chip strong{display:block;font-size:1.2rem}
+.pinyin-focus-chip span{display:block;font-size:.83rem;color:var(--muted)}
+.focus-mark{padding:7px 10px;font-size:.8rem}
+.focus-active{background:#e8f4ef;border-color:#7ab69a}
+
 </style></head>
 <body>
 <header><h1>🌱 Mandarin Quest</h1><p>Your vocabulary. Your pace. Built around your Pleco words.</p></header>
@@ -111,6 +124,24 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 </section>
 
 <section id="families" class="hidden">
+
+ <div class="panel">
+  <div class="row between"><div><span class="tag">Personalized practice</span><h3>Pinyin Recall &amp; Character Connections</h3></div><span class="muted small" id="pinyinFocusCount">0 selected</span></div>
+  <p class="small muted">Mark difficult words in My Words. Here, Mandarin Quest finds words that share the first or last character and gives you extra Pinyin-recall practice.</p>
+  <label for="pinyinFocusSelect">Choose a word to practise</label>
+  <select id="pinyinFocusSelect"><option value="">Select a focus word</option></select>
+  <div id="pinyinFocusDetail"><p class="small muted">No focus word selected yet. Open My Words and tap “Add to Pinyin practice” beside a word.</p></div>
+  <div class="row"><button id="pinyinFocusQuiz" class="primary" style="flex:1">Practise related Pinyin</button><button id="pinyinFocusRemove" style="flex:1">Remove from focus</button></div>
+  <div class="panel hidden" id="pinyinFocusExercise">
+   <div class="row between"><span class="tag" id="pinyinFocusExerciseType">Pinyin recall</span><span class="small muted" id="pinyinFocusExerciseCount"></span></div>
+   <div class="big" id="pinyinFocusPrompt">学校</div>
+   <p class="center muted" id="pinyinFocusHint">Choose the correct Pinyin.</p>
+   <div id="pinyinFocusChoices"></div>
+   <p class="family-feedback" id="pinyinFocusFeedback" aria-live="polite"></p>
+   <button id="pinyinFocusNext" class="primary hidden" style="width:100%">Next word</button>
+  </div>
+ </div>
+
  <div class="row between"><div><span class="tag">Character connections</span><h2>Word Roots &amp; Word Families</h2></div><span class="muted small" id="familyCount"></span></div>
  <p class="muted">Explore a useful character, then discover common words that contain it. These are character-based word families: a shared character often connects meanings, but the meaning of a compound word may be broader than the character by itself.</p>
  <div class="panel">
@@ -241,6 +272,7 @@ let familySelected=0,familyMode=0,familyCurrent=null;
 function familyStats(){try{return JSON.parse(localStorage.getItem(FAMILY_KEY)||'{}');}catch(e){return {};}}
 function saveFamilyStats(s){localStorage.setItem(FAMILY_KEY,JSON.stringify(s));}
 function initFamilies(){
+ renderPinyinFocus();
  renderFamilyRoots();
  renderFamilyChart(familySelected);
  renderFamilyStats();
@@ -311,7 +343,77 @@ function newFamilyQuestion(){
 }
 function renderFamilyStats(){const s=familyStats();$('familyAnswered').textContent=s.answered||0;$('familyCorrect').textContent=s.correct||0;$('familyRootsSeen').textContent=(s.explored||[]).length;}
 
-function renderList(){let q=$('search').value?.toLowerCase()||'';$('wordList').innerHTML='';words.filter(w=>(w.hanzi+w.pinyin+w.meaning).toLowerCase().includes(q)).forEach(w=>{let d=document.createElement('div');d.className='panel';d.innerHTML=`<strong style="font-size:1.35rem"></strong><div class="muted small"></div><div></div>`;d.children[0].textContent=w.hanzi;d.children[1].textContent=w.pinyin;d.children[2].textContent=w.meaning;$('wordList').appendChild(d);});}
+
+/* Personal Pinyin recall: selected words, shared first/last characters, and targeted retrieval practice. */
+const PINYIN_FOCUS_KEY='mandarinQuest.pinyinFocus.v1';
+let pinyinFocusCurrent=null,pinyinFocusQueue=[],pinyinFocusIndex=0;
+function getPinyinFocus(){try{return JSON.parse(localStorage.getItem(PINYIN_FOCUS_KEY)||'[]');}catch(e){return [];}}
+function savePinyinFocus(list){localStorage.setItem(PINYIN_FOCUS_KEY,JSON.stringify(list));}
+function togglePinyinFocus(hanzi){const list=getPinyinFocus();const next=list.includes(hanzi)?list.filter(x=>x!==hanzi):[...list,hanzi];savePinyinFocus(next);renderPinyinFocus();}
+function findPinyinWord(hanzi){
+ const personal=words.find(w=>w.hanzi===hanzi);
+ if(personal)return {hanzi:personal.hanzi,pinyin:personal.pinyin||'',meaning:personal.meaning||'',source:'My Words'};
+ for(const family of wordFamilies){const item=family.words.find(w=>w[0]===hanzi);if(item)return {hanzi:item[0],pinyin:item[1],meaning:item[2],source:'Word Families'};}
+ return null;
+}
+function relatedPinyinWords(target){
+ const chars=Array.from(target||'');if(!chars.length)return {first:[],last:[]};
+ const first=chars[0],last=chars[chars.length-1];
+ const pool=new Map();
+ words.forEach(w=>{if(w.hanzi&&w.pinyin)pool.set(w.hanzi,{hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning||'',source:'My Words'});});
+ wordFamilies.forEach(f=>f.words.forEach(w=>{if(!pool.has(w[0]))pool.set(w[0],{hanzi:w[0],pinyin:w[1],meaning:w[2],source:'Word Families'});}));
+ const all=[...pool.values()].filter(w=>w.hanzi!==target);
+ return {first:all.filter(w=>Array.from(w.hanzi)[0]===first),last:all.filter(w=>Array.from(w.hanzi).slice(-1)[0]===last)};
+}
+function renderPinyinFocus(){
+ const list=getPinyinFocus(),select=$('pinyinFocusSelect');if(!select)return;
+ const previous=select.value;select.innerHTML='<option value="">Select a focus word</option>';
+ list.forEach(h=>{const w=findPinyinWord(h);if(!w)return;const o=document.createElement('option');o.value=h;o.textContent=h+' · '+w.meaning;select.appendChild(o);});
+ select.value=list.includes(previous)?previous:(list[0]||'');
+ $('pinyinFocusCount').textContent=list.length+' selected';
+ if(select.value)showPinyinFocusWord(select.value);else $('pinyinFocusDetail').innerHTML='<p class="small muted">No focus word selected yet. Open My Words and tap “Add to Pinyin practice” beside a word.</p>';
+}
+function showPinyinFocusWord(hanzi){
+ const target=findPinyinWord(hanzi);if(!target)return;
+ const groups=relatedPinyinWords(hanzi),box=$('pinyinFocusDetail');box.innerHTML='';
+ const head=document.createElement('div');head.className='center';
+ const title=document.createElement('div');title.className='big';title.textContent=target.hanzi;
+ const py=document.createElement('div');py.className='pinyin';py.textContent=target.pinyin+' · '+target.meaning;
+ head.append(title,py);box.appendChild(head);
+ [['first','Shares the first character: '+Array.from(hanzi)[0]],['last','Shares the last character: '+Array.from(hanzi).slice(-1)[0]]].forEach(([key,label])=>{
+  const group=document.createElement('div');group.className='pinyin-focus-group';
+  const h=document.createElement('h4');h.textContent=label;group.appendChild(h);
+  const row=document.createElement('div');row.className='pinyin-focus-related';
+  const items=groups[key];
+  if(!items.length){const none=document.createElement('p');none.className='small muted';none.textContent='No matching words yet. Add more vocabulary to build this group.';row.appendChild(none);}
+  items.slice(0,12).forEach(w=>{const chip=document.createElement('div');chip.className='pinyin-focus-chip';const a=document.createElement('strong');a.textContent=w.hanzi;const b=document.createElement('span');b.textContent=w.pinyin;const m=document.createElement('span');m.textContent=w.meaning;chip.append(a,b,m);row.appendChild(chip);});
+  group.appendChild(row);box.appendChild(group);
+ });
+ const summary=document.createElement('p');summary.className='small muted';summary.textContent='Related words found: '+groups.first.length+' sharing the first character and '+groups.last.length+' sharing the last character. Personal vocabulary is included first; built-in examples fill out the pattern.';box.appendChild(summary);
+}
+$('pinyinFocusSelect').onchange=e=>{if(e.target.value)showPinyinFocusWord(e.target.value);};
+$('pinyinFocusRemove').onclick=()=>{const h=$('pinyinFocusSelect').value;if(!h)return;savePinyinFocus(getPinyinFocus().filter(x=>x!==h));$('pinyinFocusExercise').classList.add('hidden');renderPinyinFocus();renderList();};
+function startPinyinFocusExercise(){
+ const selected=$('pinyinFocusSelect').value;if(!selected){$('pinyinFocusFeedback').textContent='Select a focus word first.';return;}
+ const rel=relatedPinyinWords(selected),unique=new Map();
+ [...rel.first,...rel.last].forEach(w=>{if(w.pinyin)unique.set(w.hanzi,w);});
+ const target=findPinyinWord(selected);if(target&&target.pinyin)unique.set(target.hanzi,target);
+ pinyinFocusQueue=[...unique.values()].sort(()=>Math.random()-.5);
+ if(!pinyinFocusQueue.length){$('pinyinFocusFeedback').textContent='Add Pinyin to this word or its related words first.';return;}
+ pinyinFocusIndex=0;$('pinyinFocusExercise').classList.remove('hidden');showPinyinFocusQuestion();
+}
+function showPinyinFocusQuestion(){
+ const item=pinyinFocusQueue[pinyinFocusIndex];if(!item)return;
+ $('pinyinFocusPrompt').textContent=item.hanzi;$('pinyinFocusHint').textContent='Choose the correct Pinyin for this related word.';$('pinyinFocusExerciseCount').textContent=(pinyinFocusIndex+1)+' / '+pinyinFocusQueue.length;$('pinyinFocusFeedback').textContent='';$('pinyinFocusNext').classList.add('hidden');
+ const pool=[item];const candidates=pinyinFocusQueue.filter(x=>x.hanzi!==item.hanzi);
+ while(pool.length<4){const source=candidates.length?candidates:pinyinFocusQueue;const x=source[Math.floor(Math.random()*source.length)];if(x.pinyin&&!pool.some(y=>y.pinyin===x.pinyin))pool.push(x);else if(pool.length===1)break;}
+ words.filter(w=>w.pinyin).forEach(w=>{if(pool.length<4&&!pool.some(x=>x.pinyin===w.pinyin))pool.push({hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning});});
+ const choices=$('pinyinFocusChoices');choices.innerHTML='';pool.sort(()=>Math.random()-.5).forEach(w=>{const b=document.createElement('button');b.className='choice';b.textContent=w.pinyin;b.onclick=()=>{choices.querySelectorAll('button').forEach(x=>x.disabled=true);if(w.pinyin===item.pinyin){b.classList.add('correct');$('pinyinFocusFeedback').textContent='Correct! Notice how this word connects to the others.';}else{b.classList.add('wrong');$('pinyinFocusFeedback').textContent='The correct Pinyin is '+item.pinyin+'.';choices.querySelectorAll('button').forEach(x=>{if(x.textContent===item.pinyin)x.classList.add('correct');});}$('pinyinFocusNext').classList.remove('hidden');};choices.appendChild(b);});
+}
+$('pinyinFocusQuiz').onclick=startPinyinFocusExercise;
+$('pinyinFocusNext').onclick=()=>{pinyinFocusIndex++;if(pinyinFocusIndex>=pinyinFocusQueue.length){$('pinyinFocusFeedback').textContent='Practice set complete! 很好！';$('pinyinFocusNext').classList.add('hidden');return;}showPinyinFocusQuestion();};
+
+function renderList(){let q=$('search').value?.toLowerCase()||'';$('wordList').innerHTML='';const focus=getPinyinFocus();words.filter(w=>(w.hanzi+w.pinyin+w.meaning).toLowerCase().includes(q)).forEach(w=>{let d=document.createElement('div');d.className='panel';const title=document.createElement('strong');title.style.fontSize='1.35rem';title.textContent=w.hanzi;const py=document.createElement('div');py.className='muted small';py.textContent=w.pinyin||'Pinyin not entered';const meaning=document.createElement('div');meaning.textContent=w.meaning;const btn=document.createElement('button');btn.className='focus-mark '+(focus.includes(w.hanzi)?'focus-active':'');btn.textContent=focus.includes(w.hanzi)?'✓ In Pinyin practice':'＋ Add to Pinyin practice';btn.onclick=()=>{togglePinyinFocus(w.hanzi);renderList();};d.append(title,py,meaning,btn);$('wordList').appendChild(d);});}
 $('search').oninput=renderList;
 $('addWord').onclick=()=>{let hanzi=$('newHanzi').value.trim(),pinyin=$('newPinyin').value.trim(),meaning=$('newMeaning').value.trim();if(!hanzi||!meaning){$('importStatus').textContent='Please enter characters and a meaning.';return;}words.push({hanzi,pinyin,meaning,category:$('newCategory').value});save();['newHanzi','newPinyin','newMeaning'].forEach(id=>$(id).value='');idx=words.length-1;render();$('importStatus').textContent='Word added.';};
 $('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=await f.text(),added=0;try{if(f.name.endsWith('.json')){let data=JSON.parse(txt);data.forEach(w=>{if(w.hanzi&&!words.some(x=>x.hanzi===w.hanzi))words.push(w),added++;});}else{txt.split(/\r?\n/).forEach(line=>{let cols=line.split(/\t|,/);if(cols.length>=3){let hanzi=cols[0].replace(/^\uFEFF/,'').trim(),pinyin=cols[1].trim(),meaning=cols.slice(2).join(',').trim();if(hanzi&&meaning&&!words.some(w=>w.hanzi===hanzi)){words.push({hanzi,pinyin,meaning,category:'Imported'});added++;}}});}}catch(err){$('importStatus').textContent='Could not read this file. Try a UTF-8 TSV or CSV export.';return;}save();render();$('importStatus').textContent=`Imported ${added} new entries. Existing words were kept.`;};
