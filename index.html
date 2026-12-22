@@ -51,6 +51,14 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 .family-feedback{min-height:26px;font-weight:650;color:var(--green)}
 
 
+/* Independent Pleco word circles */
+.connection-form{display:grid;grid-template-columns:1fr;gap:4px}
+.connection-word{background:#f5f8f6;border:1px solid var(--line);border-radius:12px;padding:12px}
+.connection-word strong{display:block;font-size:1.25rem}
+.connection-word .py{color:var(--green);font-size:.9rem}
+.connection-word .en{font-size:.88rem;margin-top:3px}
+.connection-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+
 /* Personal Pinyin recall focus */
 .pinyin-focus-word{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin:7px 0;background:#f7faf8}
 .pinyin-focus-word strong{font-size:1.15rem}
@@ -162,6 +170,21 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
   <div class="row"><button id="familyNext" class="primary" style="flex:1">Next question</button><button id="familySwitch" style="flex:1">Change challenge</button></div>
  </div>
  <div class="panel">
+  <div class="row between"><div><span class="tag">Separate Pleco collections</span><h3>My Word Connections</h3></div><span class="small muted">Independent of My Words</span></div>
+  <p class="small muted">Import a Pleco category and connect it to an anchor word, such as 继续. These entries stay in this word-circle collection; they are not added to My Words, flashcard review, or your personal vocabulary count.</p>
+  <div class="connection-form">
+   <label for="connectionAnchor">Anchor word or character</label><input id="connectionAnchor" value="继续" placeholder="例如：继续">
+   <label for="connectionTitle">Pleco category name (optional)</label><input id="connectionTitle" placeholder="例如：继续 · related words">
+   <label for="connectionFile">Pleco export file (.txt, .tsv, or .csv)</label><input type="file" id="connectionFile" accept=".txt,.csv,.tsv">
+   <button class="primary" id="connectionImport">Import into this word connection</button>
+   <p class="small muted" id="connectionStatus" aria-live="polite"></p>
+  </div>
+  <div class="divider"></div>
+  <label for="connectionSelect">Your saved word connections</label>
+  <select id="connectionSelect"><option value="">No imported collections yet</option></select>
+  <div id="connectionChart"><p class="small muted">Your imported Pleco category will appear here, linked to its anchor word.</p></div>
+ </div>
+ <div class="panel">
   <h3>Word-family progress</h3>
   <div class="row">
    <div class="stat"><strong id="familyAnswered">0</strong><span class="small">Questions answered</span></div>
@@ -271,8 +294,75 @@ const wordFamilies=[
 let familySelected=0,familyMode=0,familyCurrent=null;
 function familyStats(){try{return JSON.parse(localStorage.getItem(FAMILY_KEY)||'{}');}catch(e){return {};}}
 function saveFamilyStats(s){localStorage.setItem(FAMILY_KEY,JSON.stringify(s));}
+/* Pleco word connections are stored separately from the My Words list. */
+const CONNECTION_KEY='mandarinQuest.wordConnections.v1';
+function getConnections(){try{return JSON.parse(localStorage.getItem(CONNECTION_KEY)||'[]');}catch(e){return [];}}
+function saveConnections(items){localStorage.setItem(CONNECTION_KEY,JSON.stringify(items));}
+function parsePlecoConnectionFile(text){
+ const lines=text.replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(line=>line.trim());
+ const out=[];
+ for(const line of lines){
+  let cols;
+  if(line.includes('\\t')) cols=line.split('\\t');
+  else cols=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'));
+  if(cols.length<2)continue;
+  const hanzi=(cols[0]||'').trim(),pinyin=(cols[1]||'').trim(),meaning=cols.slice(2).join(line.includes('\\t')?' ':' ').trim();
+  if(!hanzi||!/[\\p{Script=Han}]/u.test(hanzi))continue;
+  if(/^(word|headword|hanzi|simplified|traditional)$/i.test(hanzi))continue;
+  if(!pinyin&&!meaning)continue;
+  out.push({hanzi,pinyin,meaning});
+ }
+ return out;
+}
+function renderConnections(){
+ const collections=getConnections(),select=$('connectionSelect');if(!select)return;
+ const previous=select.value;
+ select.innerHTML='';
+ if(!collections.length){const o=document.createElement('option');o.value='';o.textContent='No imported collections yet';select.appendChild(o);$('connectionChart').innerHTML='<p class="small muted">Import a Pleco category above to start your first word connection.</p>';return;}
+ collections.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=c.anchor+' · '+c.title+' ('+c.words.length+')';select.appendChild(o);});
+ select.value=previous!==''&&Number(previous)<collections.length?previous:String(collections.length-1);
+ showConnectionChart(Number(select.value));
+}
+function showConnectionChart(index){
+ const c=getConnections()[index],box=$('connectionChart');if(!c){box.innerHTML='';return;}
+ box.innerHTML='';
+ const head=document.createElement('div');head.className='center';
+ const title=document.createElement('div');title.className='big';title.textContent=c.anchor;
+ const subtitle=document.createElement('p');subtitle.className='small muted';subtitle.textContent=c.title+' · '+c.words.length+' words in this independent collection';
+ head.append(title,subtitle);box.appendChild(head);
+ const grid=document.createElement('div');grid.className='connection-grid';
+ c.words.forEach(w=>{
+  const card=document.createElement('div');card.className='connection-word';
+  const h=document.createElement('strong');h.textContent=w.hanzi;
+  const p=document.createElement('div');p.className='py';p.textContent=w.pinyin||'Pinyin not provided';
+  const m=document.createElement('div');m.className='en';m.textContent=w.meaning||'Meaning not provided';
+  const speak=document.createElement('button');speak.textContent='🔊 Listen';speak.onclick=()=>speakMandarin(w.hanzi);
+  card.append(h,p,m,speak);grid.appendChild(card);
+ });
+ box.appendChild(grid);
+ const note=document.createElement('p');note.className='small muted';note.style.marginTop='12px';note.textContent='These words belong only to this Word Connections collection. They do not enter My Words or the regular flashcard deck.';box.appendChild(note);
+}
+$('connectionSelect').onchange=e=>showConnectionChart(Number(e.target.value));
+$('connectionImport').onclick=async()=>{
+ const anchor=$('connectionAnchor').value.trim(),file=$('connectionFile').files[0];
+ if(!anchor){$('connectionStatus').textContent='Please enter an anchor word, such as 继续.';return;}
+ if(!file){$('connectionStatus').textContent='Choose your Pleco category export first.';return;}
+ try{
+  const parsed=parsePlecoConnectionFile(await file.text());
+  if(!parsed.length){$('connectionStatus').textContent='No entries were recognized. Please use a UTF-8 Pleco text/TSV/CSV export with Hanzi in the first column, Pinyin in the second, and definitions after that.';return;}
+  const items=getConnections(),title=$('connectionTitle').value.trim()||file.name.replace(/\\.[^.]+$/,'');
+  let target=items.find(c=>c.anchor===anchor&&c.title===title);
+  if(!target){target={anchor,title,words:[]};items.push(target);}
+  let added=0;
+  parsed.forEach(w=>{const existing=target.words.find(x=>x.hanzi===w.hanzi);if(existing){if(!existing.pinyin&&w.pinyin)existing.pinyin=w.pinyin;if(!existing.meaning&&w.meaning)existing.meaning=w.meaning;}else{target.words.push(w);added++;}});
+  saveConnections(items);$('connectionFile').value='';$('connectionStatus').textContent='Imported '+added+' new words into “'+title+'”, connected to '+anchor+'. None were added to My Words.';
+  renderConnections();
+ }catch(err){$('connectionStatus').textContent='Could not read this file. Please try a UTF-8 TXT, TSV, or CSV export.';}
+};
+
 function initFamilies(){
  renderPinyinFocus();
+ renderConnections();
  renderFamilyRoots();
  renderFamilyChart(familySelected);
  renderFamilyStats();
