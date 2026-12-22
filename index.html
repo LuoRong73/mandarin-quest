@@ -299,15 +299,15 @@ const CONNECTION_KEY='mandarinQuest.wordConnections.v1';
 function getConnections(){try{return JSON.parse(localStorage.getItem(CONNECTION_KEY)||'[]');}catch(e){return [];}}
 function saveConnections(items){localStorage.setItem(CONNECTION_KEY,JSON.stringify(items));}
 function parsePlecoConnectionFile(text){
- const lines=text.replace(/^\\uFEFF/,'').split(/\\r?\\n/).filter(line=>line.trim());
+ const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(line=>line.trim());
  const out=[];
  for(const line of lines){
   let cols;
-  if(line.includes('\\t')) cols=line.split('\\t');
+  if(line.includes('\t')) cols=line.split('\t');
   else cols=line.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x=>x.replace(/^"|"$/g,'').replace(/""/g,'"'));
   if(cols.length<2)continue;
-  const hanzi=(cols[0]||'').trim(),pinyin=(cols[1]||'').trim(),meaning=cols.slice(2).join(line.includes('\\t')?' ':' ').trim();
-  if(!hanzi||!/[\\p{Script=Han}]/u.test(hanzi))continue;
+  const hanzi=(cols[0]||'').trim(),pinyin=(cols[1]||'').trim(),meaning=cols.slice(2).join(line.includes('\t')?' ':' ').trim();
+  if(!hanzi||!/[\p{Script=Han}]/u.test(hanzi))continue;
   if(/^(word|headword|hanzi|simplified|traditional)$/i.test(hanzi))continue;
   if(!pinyin&&!meaning)continue;
   out.push({hanzi,pinyin,meaning});
