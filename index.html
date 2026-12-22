@@ -34,12 +34,28 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 .char-chip{font-size:1.25rem;padding:9px 13px;border:1px solid var(--line);background:#f1f6f3;border-radius:10px}
 .char-chip.active{background:var(--green);color:#fff}
 #writingWord{font-size:1.05rem}
+
+/* Word Roots & Word Families */
+.family-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.family-root{border:1px solid var(--line);background:#f1f7f3;border-radius:14px;padding:13px;text-align:center;cursor:pointer}
+.family-root.selected{border:2px solid var(--green);background:var(--mint)}
+.family-root .root-char{font-size:2rem;font-weight:800;display:block}
+.family-root .root-label{font-size:.82rem;color:var(--muted)}
+.family-center{width:88px;height:88px;border-radius:50%;background:var(--green);color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:8px auto 16px}
+.family-center strong{font-size:2rem;line-height:1.1}.family-center span{font-size:.72rem}
+.family-words{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
+.family-word{background:#f5f8f6;border:1px solid var(--line);border-radius:12px;padding:12px}
+.family-word strong{font-size:1.35rem;display:block}.family-word .py{color:var(--green);font-size:.9rem}.family-word .en{font-size:.88rem;margin-top:3px}
+.family-word button{margin-top:8px;padding:7px 10px;font-size:.8rem}
+.family-options button{width:100%;margin:6px 0;text-align:left}
+.family-feedback{min-height:26px;font-weight:650;color:var(--green)}
+
 </style></head>
 <body>
 <header><h1>🌱 Mandarin Quest</h1><p>Your vocabulary. Your pace. Built around your Pleco words.</p></header>
 <main>
 <div class="tabs">
-<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="writing">✍️ Writing</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
+<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="writing">✍️ Writing</button><button class="tab" data-tab="families">字 Word families</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
 </div>
 <section id="study">
 <div class="row between"><div><span class="tag">Level 36 starting point</span><h2>Flashcard review</h2></div><span class="muted small" id="studyCount"></span></div>
@@ -93,6 +109,38 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <p class="small muted">Progress is saved on this device separately from your flashcard ratings.</p>
 </div>
 </section>
+
+<section id="families" class="hidden">
+ <div class="row between"><div><span class="tag">Character connections</span><h2>Word Roots &amp; Word Families</h2></div><span class="muted small" id="familyCount"></span></div>
+ <p class="muted">Explore a useful character, then discover common words that contain it. These are character-based word families: a shared character often connects meanings, but the meaning of a compound word may be broader than the character by itself.</p>
+ <div class="panel">
+  <div class="row between"><h3>Explore a word circle</h3><span class="small muted">Choose a character</span></div>
+  <div class="family-grid" id="familyRoots"></div>
+ </div>
+ <div class="panel" id="familyChart">
+  <div class="family-center"><strong>学</strong><span>xué · learn</span></div>
+  <p class="center muted small">Choose a character above to view its word family.</p>
+  <div class="family-words" id="familyWords"></div>
+ </div>
+ <div class="panel">
+  <div class="row between"><h3>Word family challenge</h3><span class="tag" id="familyModeLabel">Hanzi → meaning</span></div>
+  <p class="small muted">Match a word from the family to its meaning, pronunciation, or Hanzi.</p>
+  <div class="center"><div class="big" id="familyQuestion">学校</div><div class="pinyin" id="familyPrompt">What does this word mean?</div></div>
+  <div class="family-options" id="familyChoices"></div>
+  <p class="family-feedback" id="familyFeedback" aria-live="polite"></p>
+  <div class="row"><button id="familyNext" class="primary" style="flex:1">Next question</button><button id="familySwitch" style="flex:1">Change challenge</button></div>
+ </div>
+ <div class="panel">
+  <h3>Word-family progress</h3>
+  <div class="row">
+   <div class="stat"><strong id="familyAnswered">0</strong><span class="small">Questions answered</span></div>
+   <div class="stat"><strong id="familyCorrect">0</strong><span class="small">Correct answers</span></div>
+   <div class="stat"><strong id="familyRootsSeen">0</strong><span class="small">Families explored</span></div>
+  </div>
+  <p class="small muted">This progress is stored separately from My Words, flashcard ratings, and handwriting practice.</p>
+ </div>
+</section>
+
 <section id="library" class="hidden">
 <div class="row between"><h2>My vocabulary</h2><span class="tag" id="wordCount"></span></div>
 <input id="search" placeholder="Search Hanzi, pinyin, or meaning">
@@ -118,7 +166,7 @@ function render(){if(!words.length)return;idx=Math.max(0,Math.min(idx,words.leng
 function rate(known){const w=words[idx];w.reviews=(w.reviews||0)+1;w.known=known;if(known){w.streak=(w.streak||0)+1;const days=[1,3,7,14,30];w.nextReview=Date.now()+days[Math.min(w.streak-1,4)]*86400000;}else{w.streak=0;w.nextReview=Date.now()+10*60000;}save();idx=(idx+1)%words.length;revealed=false;render();}
 $('reveal').onclick=()=>{revealed=true;render();};$('known').onclick=()=>rate(true);$('missed').onclick=()=>rate(false);
 $('next').onclick=()=>{idx=(idx+1)%words.length;revealed=false;render();};$('prev').onclick=()=>{idx=(idx-1+words.length)%words.length;revealed=false;render();};$('shuffle').onclick=()=>{idx=Math.floor(Math.random()*words.length);revealed=false;render();};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','writing','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();if(b.dataset.tab==='writing')initWriting();render();});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','writing','families','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();if(b.dataset.tab==='writing')initWriting();if(b.dataset.tab==='families')initFamilies();render();});
 function newQuestion(){
  const eligible=words.filter(w=>w.hanzi&&w.pinyin&&w.meaning);
  if(eligible.length<4){$('feedback').textContent='Add at least four vocabulary entries with Hanzi, Pinyin, and meanings to play all challenges.';return;}
@@ -160,6 +208,109 @@ function newQuestion(){
  });
 }
 $('nextQuestion').onclick=newQuestion;$('switchQuiz').onclick=()=>{quizDirection=(quizDirection+1)%3;newQuestion();};
+
+/* Independent character-root and word-family learning section. */
+const FAMILY_KEY='mandarinQuest.wordFamilies.v1';
+const wordFamilies=[
+ {root:'学',pinyin:'xué',meaning:'study · learn',words:[
+  ['学生','xuésheng','student'],['学校','xuéxiào','school'],['学习','xuéxí','to study; to learn'],['学问','xuéwen','knowledge; learning'],['数学','shùxué','mathematics'],['大学','dàxué','university'],['同学','tóngxué','classmate'],['留学','liúxué','study abroad']]},
+ {root:'生',pinyin:'shēng',meaning:'life · birth',words:[
+  ['学生','xuésheng','student'],['生活','shēnghuó','life; daily living'],['生日','shēngrì','birthday'],['生病','shēngbìng','to become ill'],['先生','xiānsheng','Mr.; husband'],['出生','chūshēng','to be born'],['生意','shēngyi','business'],['生命','shēngmìng','life']]},
+ {root:'人',pinyin:'rén',meaning:'person · people',words:[
+  ['人们','rénmen','people'],['个人','gèrén','individual; personal'],['别人','biérén','other people'],['人口','rénkǒu','population'],['人民','rénmín','the people'],['工人','gōngrén','worker'],['家人','jiārén','family members'],['主人','zhǔrén','host; owner']]},
+ {root:'心',pinyin:'xīn',meaning:'heart · mind',words:[
+  ['心里','xīnli','in one’s heart; mentally'],['小心','xiǎoxīn','to be careful'],['关心','guānxīn','to care about'],['放心','fàngxīn','to feel relieved'],['中心','zhōngxīn','center'],['开心','kāixīn','happy; cheerful'],['担心','dānxīn','to worry'],['信心','xìnxīn','confidence']]},
+ {root:'手',pinyin:'shǒu',meaning:'hand',words:[
+  ['手机','shǒujī','mobile phone'],['手表','shǒubiǎo','wristwatch'],['手工','shǒugōng','handwork'],['助手','zhùshǒu','assistant'],['选手','xuǎnshǒu','contestant'],['双手','shuāngshǒu','both hands'],['手指','shǒuzhǐ','finger'],['手术','shǒushù','surgery']]},
+ {root:'口',pinyin:'kǒu',meaning:'mouth · opening',words:[
+  ['人口','rénkǒu','population'],['门口','ménkǒu','doorway; entrance'],['出口','chūkǒu','exit'],['入口','rùkǒu','entrance'],['口语','kǒuyǔ','spoken language'],['口音','kǒuyīn','accent'],['口味','kǒuwèi','taste; flavor'],['开口','kāikǒu','to open one’s mouth; to speak']]},
+ {root:'水',pinyin:'shuǐ',meaning:'water',words:[
+  ['水果','shuǐguǒ','fruit'],['水平','shuǐpíng','level; standard'],['开水','kāishuǐ','boiled water'],['雨水','yǔshuǐ','rainwater'],['水电','shuǐdiàn','water and electricity'],['水杯','shuǐbēi','water cup'],['河水','héshuǐ','river water'],['香水','xiāngshuǐ','perfume']]},
+ {root:'火',pinyin:'huǒ',meaning:'fire',words:[
+  ['火车','huǒchē','train'],['火山','huǒshān','volcano'],['火灾','huǒzāi','fire; conflagration'],['火锅','huǒguō','hot pot'],['火腿','huǒtuǐ','ham'],['生火','shēnghuǒ','to make a fire'],['火星','huǒxīng','Mars; spark'],['着火','zháohuǒ','to catch fire']]},
+ {root:'日',pinyin:'rì',meaning:'sun · day',words:[
+  ['生日','shēngrì','birthday'],['日子','rìzi','day; date; days'],['日常','rìcháng','daily; everyday'],['日本','Rìběn','Japan'],['日记','rìjì','diary'],['日期','rìqī','date'],['每日','měirì','every day'],['假日','jiàrì','holiday']]},
+ {root:'电',pinyin:'diàn',meaning:'electricity',words:[
+  ['电话','diànhuà','telephone'],['电脑','diànnǎo','computer'],['电视','diànshì','television'],['电影','diànyǐng','movie'],['电车','diànchē','electric train'],['电力','diànlì','electric power'],['电池','diànchí','battery'],['电梯','diàntī','elevator']]},
+ {root:'书',pinyin:'shū',meaning:'book · writing',words:[
+  ['书店','shūdiàn','bookstore'],['书包','shūbāo','schoolbag'],['看书','kànshū','to read'],['图书馆','túshūguǎn','library'],['书法','shūfǎ','calligraphy'],['读书','dúshū','to read; to study'],['书名','shūmíng','book title'],['说明书','shuōmíngshū','instruction manual']]},
+ {root:'车',pinyin:'chē',meaning:'vehicle · cart',words:[
+  ['火车','huǒchē','train'],['汽车','qìchē','car'],['自行车','zìxíngchē','bicycle'],['开车','kāichē','to drive'],['车站','chēzhàn','station'],['停车','tíngchē','to park'],['出租车','chūzūchē','taxi'],['车票','chēpiào','ticket']]}
+];
+let familySelected=0,familyMode=0,familyCurrent=null;
+function familyStats(){try{return JSON.parse(localStorage.getItem(FAMILY_KEY)||'{}');}catch(e){return {};}}
+function saveFamilyStats(s){localStorage.setItem(FAMILY_KEY,JSON.stringify(s));}
+function initFamilies(){
+ renderFamilyRoots();
+ renderFamilyChart(familySelected);
+ renderFamilyStats();
+ if(!$('familyNext').dataset.ready){
+  $('familyNext').onclick=newFamilyQuestion;
+  $('familySwitch').onclick=()=>{familyMode=(familyMode+1)%3;newFamilyQuestion();};
+  $('familyNext').dataset.ready='1';
+  newFamilyQuestion();
+ }
+}
+function renderFamilyRoots(){
+ const box=$('familyRoots');box.innerHTML='';
+ wordFamilies.forEach((f,i)=>{
+  const b=document.createElement('button');b.className='family-root'+(i===familySelected?' selected':'');
+  const c=document.createElement('span');c.className='root-char';c.textContent=f.root;
+  const py=document.createElement('span');py.className='root-label';py.textContent=f.pinyin+' · '+f.meaning;
+  b.append(c,py);b.onclick=()=>{familySelected=i;renderFamilyRoots();renderFamilyChart(i);const s=familyStats();s.explored=s.explored||[];if(!s.explored.includes(f.root))s.explored.push(f.root);saveFamilyStats(s);renderFamilyStats();};
+  box.appendChild(b);
+ });
+ $('familyCount').textContent=wordFamilies.length+' families';
+}
+function renderFamilyChart(i){
+ const f=wordFamilies[i];const chart=$('familyChart');chart.innerHTML='';
+ const center=document.createElement('div');center.className='family-center';
+ const root=document.createElement('strong');root.textContent=f.root;
+ const label=document.createElement('span');label.textContent=f.pinyin+' · '+f.meaning;center.append(root,label);chart.appendChild(center);
+ const intro=document.createElement('p');intro.className='center muted small';intro.textContent='Common words containing '+f.root+' · '+f.words.length+' examples';chart.appendChild(intro);
+ const grid=document.createElement('div');grid.className='family-words';
+ f.words.forEach(w=>{
+  const card=document.createElement('div');card.className='family-word';
+  const hanzi=document.createElement('strong');hanzi.textContent=w[0];
+  const py=document.createElement('div');py.className='py';py.textContent=w[1];
+  const en=document.createElement('div');en.className='en';en.textContent=w[2];
+  const speak=document.createElement('button');speak.textContent='🔊 Listen';speak.onclick=()=>speakMandarin(w[0]);
+  card.append(hanzi,py,en,speak);grid.appendChild(card);
+ });
+ chart.appendChild(grid);
+ const note=document.createElement('p');note.className='small muted';note.style.marginTop='14px';note.textContent='Learning tip: notice where the shared character appears. The character contributes a clue, but learn each complete word and its own meaning.';chart.appendChild(note);
+ const s=familyStats();s.explored=s.explored||[];if(!s.explored.includes(f.root))s.explored.push(f.root);saveFamilyStats(s);renderFamilyStats();
+}
+function speakMandarin(text){
+ if(!('speechSynthesis'in window))return;
+ speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='zh-CN';utterance.rate=.85;speechSynthesis.speak(utterance);
+}
+function newFamilyQuestion(){
+ const all=wordFamilies.flatMap(f=>f.words.map(w=>({word:w,root:f.root})));
+ familyCurrent=all[Math.floor(Math.random()*all.length)];
+ const prompt=familyMode===0?'Choose the English meaning':familyMode===1?'Choose the Pinyin':'Choose the Hanzi';
+ const answer=familyCurrent.word[familyMode===0?2:familyMode===1?1:0];
+ $('familyModeLabel').textContent=['Hanzi → meaning','Hanzi → Pinyin','Meaning → Hanzi'][familyMode];
+ $('familyQuestion').textContent=familyMode===2?familyCurrent.word[2]:familyCurrent.word[0];
+ $('familyPrompt').textContent=prompt;
+ $('familyFeedback').textContent='';
+ const pool=[familyCurrent];while(pool.length<4){const x=all[Math.floor(Math.random()*all.length)];const key=familyMode===0?2:familyMode===1?1:0;if(!pool.some(p=>p.word[key]===x.word[key]))pool.push(x);}
+ pool.sort(()=>Math.random()-.5);
+ const choices=$('familyChoices');choices.innerHTML='';
+ pool.forEach(item=>{
+  const b=document.createElement('button');b.className='choice';b.textContent=item.word[familyMode===0?2:familyMode===1?1:0];
+  b.onclick=()=>{
+   choices.querySelectorAll('button').forEach(x=>x.disabled=true);
+   const correct=item.word[familyMode===0?2:familyMode===1?1:0]===answer;
+   if(correct){b.classList.add('correct');$('familyFeedback').textContent='Correct! 很好！';}
+   else{$('familyFeedback').textContent='Not quite. The answer is '+answer+'.';b.classList.add('wrong');choices.querySelectorAll('button').forEach(x=>{if(x.textContent===answer)x.classList.add('correct');});}
+   const s=familyStats();s.answered=(s.answered||0)+1;if(correct)s.correct=(s.correct||0)+1;saveFamilyStats(s);renderFamilyStats();
+  };
+  choices.appendChild(b);
+ });
+}
+function renderFamilyStats(){const s=familyStats();$('familyAnswered').textContent=s.answered||0;$('familyCorrect').textContent=s.correct||0;$('familyRootsSeen').textContent=(s.explored||[]).length;}
+
 function renderList(){let q=$('search').value?.toLowerCase()||'';$('wordList').innerHTML='';words.filter(w=>(w.hanzi+w.pinyin+w.meaning).toLowerCase().includes(q)).forEach(w=>{let d=document.createElement('div');d.className='panel';d.innerHTML=`<strong style="font-size:1.35rem"></strong><div class="muted small"></div><div></div>`;d.children[0].textContent=w.hanzi;d.children[1].textContent=w.pinyin;d.children[2].textContent=w.meaning;$('wordList').appendChild(d);});}
 $('search').oninput=renderList;
 $('addWord').onclick=()=>{let hanzi=$('newHanzi').value.trim(),pinyin=$('newPinyin').value.trim(),meaning=$('newMeaning').value.trim();if(!hanzi||!meaning){$('importStatus').textContent='Please enter characters and a meaning.';return;}words.push({hanzi,pinyin,meaning,category:$('newCategory').value});save();['newHanzi','newPinyin','newMeaning'].forEach(id=>$(id).value='');idx=words.length-1;render();$('importStatus').textContent='Word added.';};
