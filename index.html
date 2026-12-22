@@ -405,9 +405,10 @@ function startPinyinFocusExercise(){
 function showPinyinFocusQuestion(){
  const item=pinyinFocusQueue[pinyinFocusIndex];if(!item)return;
  $('pinyinFocusPrompt').textContent=item.hanzi;$('pinyinFocusHint').textContent='Choose the correct Pinyin for this related word.';$('pinyinFocusExerciseCount').textContent=(pinyinFocusIndex+1)+' / '+pinyinFocusQueue.length;$('pinyinFocusFeedback').textContent='';$('pinyinFocusNext').classList.add('hidden');
- const pool=[item];const candidates=pinyinFocusQueue.filter(x=>x.hanzi!==item.hanzi);
- while(pool.length<4){const source=candidates.length?candidates:pinyinFocusQueue;const x=source[Math.floor(Math.random()*source.length)];if(x.pinyin&&!pool.some(y=>y.pinyin===x.pinyin))pool.push(x);else if(pool.length===1)break;}
- words.filter(w=>w.pinyin).forEach(w=>{if(pool.length<4&&!pool.some(x=>x.pinyin===w.pinyin))pool.push({hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning});});
+ const pool=[item];const distractors=new Map();
+ words.filter(w=>w.pinyin&&w.hanzi!==item.hanzi).forEach(w=>{if(w.pinyin!==item.pinyin&&!distractors.has(w.pinyin))distractors.set(w.pinyin,{hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning||''});});
+ wordFamilies.forEach(f=>f.words.forEach(w=>{if(w[1]&&w[1]!==item.pinyin&&!distractors.has(w[1]))distractors.set(w[1],{hanzi:w[0],pinyin:w[1],meaning:w[2]});}));
+ const options=[...distractors.values()].sort(()=>Math.random()-.5).slice(0,3);pool.push(...options);
  const choices=$('pinyinFocusChoices');choices.innerHTML='';pool.sort(()=>Math.random()-.5).forEach(w=>{const b=document.createElement('button');b.className='choice';b.textContent=w.pinyin;b.onclick=()=>{choices.querySelectorAll('button').forEach(x=>x.disabled=true);if(w.pinyin===item.pinyin){b.classList.add('correct');$('pinyinFocusFeedback').textContent='Correct! Notice how this word connects to the others.';}else{b.classList.add('wrong');$('pinyinFocusFeedback').textContent='The correct Pinyin is '+item.pinyin+'.';choices.querySelectorAll('button').forEach(x=>{if(x.textContent===item.pinyin)x.classList.add('correct');});}$('pinyinFocusNext').classList.remove('hidden');};choices.appendChild(b);});
 }
 $('pinyinFocusQuiz').onclick=startPinyinFocusExercise;
