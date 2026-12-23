@@ -163,7 +163,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
  </div>
  <div class="panel">
   <div class="row between"><h3>Word family challenge</h3><span class="tag" id="familyModeLabel">Hanzi → meaning</span></div>
-  <p class="small muted">Match a word from the family to its meaning, pronunciation, or Hanzi.</p>
+  <p class="small muted">First choose a character in Explore a word circle above. This challenge will then use words from that character family only, so you can master one circle at a time.</p><p class="small muted" id="familyChallengeScope" aria-live="polite"></p>
   <div class="center"><div class="big" id="familyQuestion">学校</div><div class="pinyin" id="familyPrompt">What does this word mean?</div></div>
   <div class="family-options" id="familyChoices"></div>
   <p class="family-feedback" id="familyFeedback" aria-live="polite"></p>
@@ -409,7 +409,7 @@ function renderFamilyRoots(){
   const b=document.createElement('button');b.className='family-root'+(i===familySelected?' selected':'');
   const c=document.createElement('span');c.className='root-char';c.textContent=f.root;
   const py=document.createElement('span');py.className='root-label';py.textContent=f.pinyin+' · '+f.meaning;
-  b.append(c,py);b.onclick=()=>{familySelected=i;renderFamilyRoots();renderFamilyChart(i);const s=familyStats();s.explored=s.explored||[];if(!s.explored.includes(f.root))s.explored.push(f.root);saveFamilyStats(s);renderFamilyStats();};
+  b.append(c,py);b.onclick=()=>{familySelected=i;renderFamilyRoots();renderFamilyChart(i);const s=familyStats();s.explored=s.explored||[];if(!s.explored.includes(f.root))s.explored.push(f.root);saveFamilyStats(s);renderFamilyStats();newFamilyQuestion();};
   box.appendChild(b);
  });
  $('familyCount').textContent=wordFamilies.length+' families';
@@ -438,7 +438,8 @@ function speakMandarin(text){
  speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='zh-CN';utterance.rate=.85;speechSynthesis.speak(utterance);
 }
 function newFamilyQuestion(){
- const all=wordFamilies.flatMap(f=>f.words.map(w=>({word:w,root:f.root})));
+ const selected=wordFamilies[familySelected];
+ const all=selected.words.map(w=>({word:w,root:selected.root}));
  familyCurrent=all[Math.floor(Math.random()*all.length)];
  const prompt=familyMode===0?'Choose the English meaning':familyMode===1?'Choose the Pinyin':'Choose the Hanzi';
  const answer=familyCurrent.word[familyMode===0?2:familyMode===1?1:0];
@@ -446,7 +447,9 @@ function newFamilyQuestion(){
  $('familyQuestion').textContent=familyMode===2?familyCurrent.word[2]:familyCurrent.word[0];
  $('familyPrompt').textContent=prompt;
  $('familyFeedback').textContent='';
- const pool=[familyCurrent];while(pool.length<4){const x=all[Math.floor(Math.random()*all.length)];const key=familyMode===0?2:familyMode===1?1:0;if(!pool.some(p=>p.word[key]===x.word[key]))pool.push(x);}
+ const stats=familyStats(),byRoot=stats.byRoot||{},progress=byRoot[selected.root]||{answered:0,correct:0};
+ $('familyChallengeScope').textContent='Selected circle: '+selected.root+' · '+selected.pinyin+' · '+selected.meaning+' | This circle: '+progress.correct+'/'+progress.answered+' correct';
+ const pool=[familyCurrent];while(pool.length<Math.min(4,all.length)){const x=all[Math.floor(Math.random()*all.length)];const key=familyMode===0?2:familyMode===1?1:0;if(!pool.some(p=>p.word[key]===x.word[key]))pool.push(x);}
  pool.sort(()=>Math.random()-.5);
  const choices=$('familyChoices');choices.innerHTML='';
  pool.forEach(item=>{
@@ -456,7 +459,11 @@ function newFamilyQuestion(){
    const correct=item.word[familyMode===0?2:familyMode===1?1:0]===answer;
    if(correct){b.classList.add('correct');$('familyFeedback').textContent='Correct! 很好！';}
    else{$('familyFeedback').textContent='Not quite. The answer is '+answer+'.';b.classList.add('wrong');choices.querySelectorAll('button').forEach(x=>{if(x.textContent===answer)x.classList.add('correct');});}
-   const s=familyStats();s.answered=(s.answered||0)+1;if(correct)s.correct=(s.correct||0)+1;saveFamilyStats(s);renderFamilyStats();
+   const st=familyStats();st.answered=(st.answered||0)+1;if(correct)st.correct=(st.correct||0)+1;
+   st.byRoot=st.byRoot||{};st.byRoot[selected.root]=st.byRoot[selected.root]||{answered:0,correct:0};
+   st.byRoot[selected.root].answered++;if(correct)st.byRoot[selected.root].correct++;
+   saveFamilyStats(st);renderFamilyStats();
+   $('familyChallengeScope').textContent='Selected circle: '+selected.root+' · '+selected.pinyin+' · '+selected.meaning+' | This circle: '+st.byRoot[selected.root].correct+'/'+st.byRoot[selected.root].answered+' correct';
   };
   choices.appendChild(b);
  });
