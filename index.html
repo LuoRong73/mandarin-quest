@@ -556,21 +556,20 @@ function startConnectionPinyinPractice(collectionIndex){
  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='related'));
  ['study','quiz','writing','difficult','related','families','library','progress'].forEach(id=>$(id).classList.toggle('hidden',id!=='related'));
  const collection=getConnections()[collectionIndex];
- if(!collection){return;}
+ if(!collection)return;
  const unique=new Map();
- collection.words.forEach(w=>{if(w.hanzi&&w.pinyin)unique.set(w.hanzi,{hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning||'',source:collection.title});});
+ collection.words.forEach(w=>{
+  if(w.hanzi&&(w.pinyin||w.meaning))unique.set(w.hanzi,{hanzi:w.hanzi,pinyin:w.pinyin||'',meaning:w.meaning||'',source:collection.title});
+ });
  const anchor=findPinyinWord(collection.anchor);
- if(anchor&&anchor.pinyin)unique.set(anchor.hanzi,anchor);
+ if(anchor&&(anchor.pinyin||anchor.meaning))unique.set(anchor.hanzi,anchor);
  const items=[...unique.values()];
- if(!items.length){$('connectionStatus').textContent='This word family has no Pinyin entries to practise yet. Add Pinyin to the Pleco cards and import the category again.';return;}
- pinyinFocusQueue=items;
- pinyinFocusQueue.sort(()=>Math.random()-.5);
+ if(!items.length){$('relatedPracticeStatus').textContent='This collection has no usable Hanzi entries yet. Import words with Pinyin or definitions.';return;}
+ pinyinFocusQueue=items.sort(()=>Math.random()-.5);
  pinyinFocusIndex=0;pinyinFocusMisses={};pinyinFocusMode=0;
  $('pinyinFocusExercise').classList.remove('hidden');
  $('pinyinFocusFeedback').textContent='Practising '+collection.title+' · '+items.length+' words. This collection stays separate from My Words.';
  $('pinyinFocusLoopStatus').textContent='Continuous word-family practice';
- document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='difficult'));
- ['study','quiz','writing','difficult','families','library','progress'].forEach(id=>$(id).classList.toggle('hidden',id!=='difficult'));
  showPinyinFocusQuestion();
 }
 function startPinyinFocusExercise(){
@@ -592,25 +591,47 @@ function startPinyinFocusExercise(){
  showPinyinFocusQuestion();
 }
 function showPinyinFocusQuestion(){
- const item=pinyinFocusQueue[pinyinFocusIndex];if(!item)return;
- const reverse=pinyinFocusMode%2===1;
- $('pinyinFocusPrompt').textContent=reverse?item.pinyin:item.hanzi;
- $('pinyinFocusHint').textContent=reverse?'Choose the matching Hanzi.':'Choose the correct Pinyin for this word.';
- $('pinyinFocusExerciseType').textContent=reverse?'Pinyin → Hanzi':'Hanzi → Pinyin';
+ if(!pinyinFocusQueue.length)return;
+ const needsMeaning=pinyinFocusMode===2;
+ let attempts=0;
+ while(attempts<pinyinFocusQueue.length&&!(needsMeaning?pinyinFocusQueue[pinyinFocusIndex].meaning:pinyinFocusQueue[pinyinFocusIndex].pinyin)){
+  pinyinFocusIndex=(pinyinFocusIndex+1)%pinyinFocusQueue.length;attempts++;
+ }
+ const item=pinyinFocusQueue[pinyinFocusIndex],choices=$('pinyinFocusChoices');
+ choices.innerHTML='';$('pinyinFocusNext').classList.add('hidden');$('pinyinFocusFeedback').textContent='';
+ if(attempts>=pinyinFocusQueue.length){
+  $('pinyinFocusPrompt').textContent='No matching entries';
+  $('pinyinFocusHint').textContent=needsMeaning?'This collection has no definitions to practise.':'This collection has no Pinyin entries to practise.';
+  $('pinyinFocusExerciseType').textContent=needsMeaning?'Hanzi → Definition':'Pinyin practice';
+  $('pinyinFocusFeedback').textContent='Import entries with '+(needsMeaning?'English definitions.':'Pinyin to use this challenge.');
+  return;
+ }
+ const mode=pinyinFocusMode;
+ const prompt=mode===1?item.pinyin:item.hanzi;
+ const answer=mode===0?item.pinyin:mode===1?item.hanzi:item.meaning;
+ const label=['Hanzi → Pinyin','Pinyin → Hanzi','Hanzi → Definition'][mode];
+ $('pinyinFocusPrompt').textContent=prompt;
+ $('pinyinFocusHint').textContent=mode===0?'Choose the correct Pinyin.':mode===1?'Choose the matching Hanzi.':'Choose the correct English definition.';
+ $('pinyinFocusExerciseType').textContent=label;
  $('pinyinFocusExerciseCount').textContent=(pinyinFocusIndex+1)+' / '+pinyinFocusQueue.length+' · loops continuously';
- $('pinyinFocusFeedback').textContent='';
- $('pinyinFocusNext').classList.add('hidden');
- const pool=[item],distractors=new Map();
- words.filter(w=>w.pinyin&&w.hanzi!==item.hanzi).forEach(w=>{const value=reverse?w.hanzi:w.pinyin;if(value!==(reverse?item.hanzi:item.pinyin)&&!distractors.has(value))distractors.set(value,{hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning||''});});
- wordFamilies.forEach(f=>f.words.forEach(w=>{const value=reverse?w[0]:w[1];if(value&&value!==(reverse?item.hanzi:item.pinyin)&&!distractors.has(value))distractors.set(value,{hanzi:w[0],pinyin:w[1],meaning:w[2]});}));
- pool.push(...[...distractors.values()].sort(()=>Math.random()-.5).slice(0,3));
- const answer=reverse?item.hanzi:item.pinyin,choices=$('pinyinFocusChoices');choices.innerHTML='';
+ const distractors=new Map();
+ pinyinFocusQueue.forEach(w=>{
+  if(w.hanzi===item.hanzi)return;
+  const value=mode===0?w.pinyin:mode===1?w.hanzi:w.meaning;
+  if(value&&!distractors.has(value))distractors.set(value,w);
+ });
+ const pool=[item,...[...distractors.values()].sort(()=>Math.random()-.5).slice(0,3)];
  pool.sort(()=>Math.random()-.5).forEach(w=>{
-  const b=document.createElement('button');b.className='choice';b.textContent=reverse?w.hanzi:w.pinyin;
+  const b=document.createElement('button');b.className='choice';
+  b.textContent=mode===0?w.pinyin:mode===1?w.hanzi:w.meaning;
   b.onclick=()=>{
    choices.querySelectorAll('button').forEach(x=>x.disabled=true);
    if(b.textContent===answer){b.classList.add('correct');$('pinyinFocusFeedback').textContent='Correct! 很好！';}
-   else{b.classList.add('wrong');$('pinyinFocusFeedback').textContent='The correct answer is '+answer+'.';pinyinFocusMisses[item.hanzi]=(pinyinFocusMisses[item.hanzi]||0)+1;choices.querySelectorAll('button').forEach(x=>{if(x.textContent===answer)x.classList.add('correct');});}
+   else{
+    b.classList.add('wrong');$('pinyinFocusFeedback').textContent='The correct answer is '+answer+'.';
+    pinyinFocusMisses[item.hanzi]=(pinyinFocusMisses[item.hanzi]||0)+1;
+    choices.querySelectorAll('button').forEach(x=>{if(x.textContent===answer)x.classList.add('correct');});
+   }
    $('pinyinFocusNext').classList.remove('hidden');
   };
   choices.appendChild(b);
@@ -628,7 +649,8 @@ $('pinyinFocusNext').onclick=()=>{
  }
  showPinyinFocusQuestion();
 };
-$('pinyinFocusSwitch').onclick=()=>{pinyinFocusMode=(pinyinFocusMode+1)%2;showPinyinFocusQuestion();};
+$('pinyinFocusSwitch').textContent='Switch challenge type';
+$('pinyinFocusSwitch').onclick=()=>{pinyinFocusMode=(pinyinFocusMode+1)%3;showPinyinFocusQuestion();};
 
 function renderList(){let q=$('search').value?.toLowerCase()||'';$('wordList').innerHTML='';const focus=getPinyinFocus();words.filter(w=>(w.hanzi+w.pinyin+w.meaning).toLowerCase().includes(q)).forEach(w=>{let d=document.createElement('div');d.className='panel';const title=document.createElement('strong');title.style.fontSize='1.35rem';title.textContent=w.hanzi;const py=document.createElement('div');py.className='muted small';py.textContent=w.pinyin||'Pinyin not entered';const meaning=document.createElement('div');meaning.textContent=w.meaning;const btn=document.createElement('button');btn.className='focus-mark '+(focus.includes(w.hanzi)?'focus-active':'');btn.textContent=focus.includes(w.hanzi)?'✓ In Pinyin practice':'＋ Add to Pinyin practice';btn.onclick=()=>{togglePinyinFocus(w.hanzi);renderList();};d.append(title,py,meaning,btn);$('wordList').appendChild(d);});}
 $('search').oninput=renderList;
