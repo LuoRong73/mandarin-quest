@@ -76,7 +76,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <header><h1>🌱 Mandarin Quest</h1><p>Your vocabulary. Your pace. Built around your Pleco words.</p></header>
 <main>
 <div class="tabs">
-<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="writing">✍️ Writing</button><button class="tab" data-tab="difficult">Difficult words</button><button class="tab" data-tab="families">字 Word families</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
+<button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="writing">✍️ Writing</button><button class="tab" data-tab="difficult">Difficult words</button><button class="tab" data-tab="related">Practice Related Pinyin</button><button class="tab" data-tab="families">字 Word families</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
 </div>
 <section id="study">
 <div class="row between"><div><span class="tag">Level 36 starting point</span><h2>Flashcard review</h2></div><span class="muted small" id="studyCount"></span></div>
@@ -106,7 +106,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
   <select id="pinyinFocusSelect"><option value="">Select a focus word</option></select>
   <div id="pinyinFocusDetail"><p class="small muted">No focus word selected yet. Open My Words and tap “Add to Pinyin practice” beside a word.</p></div>
   <div class="row"><button id="pinyinFocusQuiz" class="primary" style="flex:1">Practice Difficult Words</button><button id="pinyinFocusRemove" style="flex:1">Remove from focus</button></div>
-  <div class="panel hidden" id="pinyinFocusExercise">
+  <div id="difficultExerciseHost"><div class="panel hidden" id="pinyinFocusExercise">
    <div class="row between"><span class="tag" id="pinyinFocusExerciseType">Pinyin recall</span><span class="small muted" id="pinyinFocusExerciseCount"></span></div>
    <div class="row"><button id="pinyinFocusSwitch" type="button">Switch challenge type</button><span class="small muted" id="pinyinFocusLoopStatus">Continuous practice</span></div>
    <div class="big" id="pinyinFocusPrompt">学校</div>
@@ -114,7 +114,19 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
    <div id="pinyinFocusChoices"></div>
    <p class="family-feedback" id="pinyinFocusFeedback" aria-live="polite"></p>
    <button id="pinyinFocusNext" class="primary hidden" style="width:100%">Next word</button>
-  </div>
+  </div></div>
+ </div>
+</section>
+
+<section id="related" class="hidden">
+ <div class="row between"><div><span class="tag">Your imported word families</span><h2>Practice Related Pinyin</h2></div></div>
+ <p class="muted">Choose one of your saved Word Connections collections to practise its anchor word and related words. These exercises stay separate from My Words and your Difficult Words practice.</p>
+ <div class="panel">
+  <label for="relatedCollectionSelect">Choose a Word Connections collection</label>
+  <select id="relatedCollectionSelect"><option value="">No imported collections yet</option></select>
+  <button class="primary" id="startRelatedPractice" style="width:100%;margin-top:12px">Start Related Pinyin Challenges</button>
+  <p class="small muted" id="relatedPracticeStatus" aria-live="polite">Import collections in Word families first.</p>
+  <div id="relatedExerciseHost"></div>
  </div>
 </section>
 
@@ -227,7 +239,7 @@ function render(){if(!words.length)return;idx=Math.max(0,Math.min(idx,words.leng
 function rate(known){const w=words[idx];w.reviews=(w.reviews||0)+1;w.known=known;if(known){w.streak=(w.streak||0)+1;const days=[1,3,7,14,30];w.nextReview=Date.now()+days[Math.min(w.streak-1,4)]*86400000;}else{w.streak=0;w.nextReview=Date.now()+10*60000;}save();idx=(idx+1)%words.length;revealed=false;render();}
 $('reveal').onclick=()=>{revealed=true;render();};$('known').onclick=()=>rate(true);$('missed').onclick=()=>rate(false);
 $('next').onclick=()=>{idx=(idx+1)%words.length;revealed=false;render();};$('prev').onclick=()=>{idx=(idx-1+words.length)%words.length;revealed=false;render();};$('shuffle').onclick=()=>{idx=Math.floor(Math.random()*words.length);revealed=false;render();};
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','writing','difficult','families','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();if(b.dataset.tab==='writing')initWriting();if(b.dataset.tab==='difficult')renderPinyinFocus();if(b.dataset.tab==='families')initFamilies();render();});
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));['study','quiz','writing','difficult','related','families','library','progress'].forEach(s=>$(s).classList.toggle('hidden',s!==b.dataset.tab));if(b.dataset.tab==='quiz')newQuestion();if(b.dataset.tab==='writing')initWriting();if(b.dataset.tab==='difficult'){ $('difficultExerciseHost').appendChild($('pinyinFocusExercise'));renderPinyinFocus();}if(b.dataset.tab==='related')renderRelatedCollectionOptions();if(b.dataset.tab==='families')initFamilies();render();});
 function newQuestion(){
  const eligible=words.filter(w=>w.hanzi&&w.pinyin&&w.meaning);
  if(eligible.length<4){$('feedback').textContent='Add at least four vocabulary entries with Hanzi, Pinyin, and meanings to play all challenges.';return;}
@@ -378,11 +390,18 @@ function showConnectionChart(index){
  });
  box.appendChild(grid);
  const note=document.createElement('p');note.className='small muted';note.style.marginTop='12px';note.textContent='These words belong only to this Word Connections collection. They do not enter My Words or the regular flashcard deck.';box.appendChild(note);
- const practice=document.createElement('button');practice.className='primary';practice.style.width='100%';practice.style.marginTop='10px';practice.textContent='Practice Related Pinyin';
- practice.onclick=()=>startConnectionPinyinPractice(index);
- box.appendChild(practice);
+ const practice=document.createElement('button');practice.className='primary';practice.style.width='100%';practice.style.marginTop='10px';practice.textContent=
 }
 $('connectionSelect').onchange=e=>showConnectionChart(Number(e.target.value));
+function renderRelatedCollectionOptions(){
+ const select=$('relatedCollectionSelect'),previous=select.value,collections=getConnections();
+ select.innerHTML='';
+ if(!collections.length){const o=document.createElement('option');o.value='';o.textContent='No imported collections yet';select.appendChild(o);$('startRelatedPractice').disabled=true;return;}
+ collections.forEach((c,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=c.anchor+' · '+c.title+' ('+c.words.length+')';select.appendChild(o);});
+ if(previous!==''&&Number(previous)<collections.length)select.value=previous;
+ $('startRelatedPractice').disabled=false;
+}
+$('startRelatedPractice').onclick=()=>{const value=$('relatedCollectionSelect').value;if(value===''){$('relatedPracticeStatus').textContent='Import a Word Connections collection first.';return;}startConnectionPinyinPractice(Number(value));};
 $('connectionImport').onclick=async()=>{
  const anchor=$('connectionAnchor').value.trim(),file=$('connectionFile').files[0];
  if(!anchor){$('connectionStatus').textContent='Please enter an anchor word, such as 继续.';return;}
@@ -531,6 +550,12 @@ $('pinyinFocusSelect').onchange=e=>{if(e.target.value)showPinyinFocusWord(e.targ
 $('pinyinFocusRemove').onclick=()=>{const h=$('pinyinFocusSelect').value;if(!h)return;savePinyinFocus(getPinyinFocus().filter(x=>x!==h));$('pinyinFocusExercise').classList.add('hidden');renderPinyinFocus();renderList();};
 let pinyinFocusMode=0,pinyinFocusMisses={};
 function startConnectionPinyinPractice(collectionIndex){
+ renderRelatedCollectionOptions();
+ $('relatedCollectionSelect').value=String(collectionIndex);
+ $('relatedPracticeStatus').textContent='Ready to practise this collection.';
+ $('relatedExerciseHost').appendChild($('pinyinFocusExercise'));
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='related'));
+ ['study','quiz','writing','difficult','related','families','library','progress'].forEach(id=>$(id).classList.toggle('hidden',id!=='related'));
  const collection=getConnections()[collectionIndex];
  if(!collection){return;}
  const unique=new Map();
