@@ -590,6 +590,27 @@ function startPinyinFocusExercise(){
  $('pinyinFocusFeedback').textContent='Your practice set contains '+selectedWords.length+' selected difficult word(s) and related challenges.';
  showPinyinFocusQuestion();
 }
+function formatPinyinToneMarks(value){
+ if(!value)return '';
+ const marks={a:['ā','á','ǎ','à'],e:['ē','é','ě','è'],i:['ī','í','ǐ','ì'],o:['ō','ó','ǒ','ò'],u:['ū','ú','ǔ','ù'],'ü':['ǖ','ǘ','ǚ','ǜ']};
+ return String(value).replace(/([a-züv:]+)([1-5])/gi,(full,rawSyllable,tone)=>{
+  let syllable=rawSyllable.replace(/u:/gi,'ü').replace(/v/gi,'ü');
+  if(tone==='5')return syllable;
+  const lower=syllable.toLowerCase();
+  let target=-1;
+  if(lower.includes('a'))target=lower.indexOf('a');
+  else if(lower.includes('e'))target=lower.indexOf('e');
+  else if(lower.includes('ou'))target=lower.indexOf('o');
+  else{
+   for(let i=lower.length-1;i>=0;i--)if('aeiouü'.includes(lower[i])){target=i;break;}
+  }
+  if(target<0)return syllable;
+  const ch=lower[target],marked=marks[ch]?.[Number(tone)-1];
+  if(!marked)return syllable;
+  const replacement=rawSyllable[target]===rawSyllable[target].toUpperCase()?marked.toUpperCase():marked;
+  return syllable.slice(0,target)+replacement+syllable.slice(target+1);
+ });
+}
 function showPinyinFocusQuestion(){
  if(!pinyinFocusQueue.length)return;
  const needsMeaning=pinyinFocusMode===2;
@@ -607,8 +628,8 @@ function showPinyinFocusQuestion(){
   return;
  }
  const mode=pinyinFocusMode;
- const prompt=mode===1?item.pinyin:item.hanzi;
- const answer=mode===0?item.pinyin:mode===1?item.hanzi:item.meaning;
+ const prompt=mode===1?formatPinyinToneMarks(item.pinyin):item.hanzi;
+ const answer=mode===0?formatPinyinToneMarks(item.pinyin):mode===1?item.hanzi:item.meaning;
  const label=['Hanzi → Pinyin','Pinyin → Hanzi','Hanzi → Definition'][mode];
  $('pinyinFocusPrompt').textContent=prompt;
  $('pinyinFocusHint').textContent=mode===0?'Choose the correct Pinyin.':mode===1?'Choose the matching Hanzi.':'Choose the correct English definition.';
@@ -617,13 +638,13 @@ function showPinyinFocusQuestion(){
  const distractors=new Map();
  pinyinFocusQueue.forEach(w=>{
   if(w.hanzi===item.hanzi)return;
-  const value=mode===0?w.pinyin:mode===1?w.hanzi:w.meaning;
+  const value=mode===0?formatPinyinToneMarks(w.pinyin):mode===1?w.hanzi:w.meaning;
   if(value&&!distractors.has(value))distractors.set(value,w);
  });
  const pool=[item,...[...distractors.values()].sort(()=>Math.random()-.5).slice(0,3)];
  pool.sort(()=>Math.random()-.5).forEach(w=>{
   const b=document.createElement('button');b.className='choice';
-  b.textContent=mode===0?w.pinyin:mode===1?w.hanzi:w.meaning;
+  b.textContent=mode===0?formatPinyinToneMarks(w.pinyin):mode===1?w.hanzi:w.meaning;
   b.onclick=()=>{
    choices.querySelectorAll('button').forEach(x=>x.disabled=true);
    if(b.textContent===answer){b.classList.add('correct');$('pinyinFocusFeedback').textContent='Correct! 很好！';}
