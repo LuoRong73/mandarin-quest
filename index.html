@@ -75,6 +75,24 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
 <body>
 <header><h1>🌱 Mandarin Quest</h1><p>Your vocabulary. Your pace. Built around your Pleco words.</p></header>
 <main>
+
+<section class="panel" id="mqCloudSync" style="margin-top:18px">
+ <div class="row between"><div><h2 style="margin:0">Sync across devices</h2><p class="small muted">Use the same account on your phone and tablet.</p></div><span class="tag" id="mqSignedIn">Not signed in</span></div>
+ <details>
+  <summary style="cursor:pointer;font-weight:650;padding:8px 0">Supabase connection settings</summary>
+  <label for="mqSupabaseUrl">Project URL</label><input id="mqSupabaseUrl" type="url" autocomplete="off">
+  <label for="mqPublishableKey">Publishable key</label><input id="mqPublishableKey" type="password" autocomplete="off" placeholder="Paste the publishable key you copied from Supabase">
+  <button id="mqSaveConfig">Save connection settings</button>
+  <p class="small muted">Use only the publishable key here. Never enter a secret or service-role key.</p>
+ </details>
+ <div class="row" style="margin-top:10px">
+  <div style="flex:1;min-width:190px"><label for="mqEmail">Email</label><input id="mqEmail" type="email" autocomplete="username" placeholder="you@example.com"></div>
+  <div style="flex:1;min-width:190px"><label for="mqPassword">Password</label><input id="mqPassword" type="password" autocomplete="current-password" placeholder="Your account password"></div>
+ </div>
+ <div class="row"><button class="primary" id="mqSignUp">Create account</button><button id="mqSignIn">Sign in</button><button id="mqSignOut" class="hidden">Sign out</button><button id="mqSyncNow">Sync now</button></div>
+ <p class="small muted" id="mqSyncStatus" aria-live="polite">Cloud sync is not connected yet.</p>
+</section>
+
 <div class="tabs">
 <button class="tab active" data-tab="study">Study</button><button class="tab" data-tab="quiz">Challenge</button><button class="tab" data-tab="writing">✍️ Writing</button><button class="tab" data-tab="difficult">Difficult words</button><button class="tab" data-tab="related">Practice Related Pinyin</button><button class="tab" data-tab="families">字 Word families</button><button class="tab" data-tab="library">My words</button><button class="tab" data-tab="progress">Progress</button>
 </div>
@@ -747,4 +765,7 @@ function renderWritingStats(){const st=writingStats();$('writingCharsDone').text
 function stats(){$('totalStat').textContent=words.length;$('knownStat').textContent=words.filter(w=>w.known).length;$('dueStat').textContent=words.filter(w=>!w.known||due(w)).length;}
 load();setTimeout(render,500);
 if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script></body></html>
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./cloud-sync.js"></script>
+</body></html>
