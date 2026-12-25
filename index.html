@@ -390,7 +390,6 @@ function showConnectionChart(index){
  });
  box.appendChild(grid);
  const note=document.createElement('p');note.className='small muted';note.style.marginTop='12px';note.textContent='These words belong only to this Word Connections collection. They do not enter My Words or the regular flashcard deck.';box.appendChild(note);
- const practice=document.createElement('button');practice.className='primary';practice.style.width='100%';practice.style.marginTop='10px';practice.textContent=
 }
 $('connectionSelect').onchange=e=>showConnectionChart(Number(e.target.value));
 function renderRelatedCollectionOptions(){
