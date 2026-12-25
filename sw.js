@@ -1,8 +1,9 @@
-const CACHE = 'mandarin-quest-v14';
+const CACHE = 'mandarin-quest-v15';
 
 const FILES = [
   './',
   './index.html',
+  './cloud-sync.js',
   './manifest.webmanifest',
   './vocabulary.json',
   './icons/icon-192.png',
