@@ -1,4 +1,4 @@
-const CACHE = 'mandarin-quest-v11';
+const CACHE = 'mandarin-quest-v12';
 
 const FILES = [
   './',
