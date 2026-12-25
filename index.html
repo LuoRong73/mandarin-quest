@@ -105,7 +105,7 @@ footer{text-align:center;color:var(--muted);font-size:.8rem;padding:20px}
   <label for="pinyinFocusSelect">Choose a word to practise</label>
   <select id="pinyinFocusSelect"><option value="">Select a focus word</option></select>
   <div id="pinyinFocusDetail"><p class="small muted">No focus word selected yet. Open My Words and tap “Add to Pinyin practice” beside a word.</p></div>
-  <div class="row"><button id="pinyinFocusQuiz" class="primary" style="flex:1">Practise related Pinyin</button><button id="pinyinFocusRemove" style="flex:1">Remove from focus</button></div>
+  <div class="row"><button id="pinyinFocusQuiz" class="primary" style="flex:1">Practice Difficult Words</button><button id="pinyinFocusRemove" style="flex:1">Remove from focus</button></div>
   <div class="panel hidden" id="pinyinFocusExercise">
    <div class="row between"><span class="tag" id="pinyinFocusExerciseType">Pinyin recall</span><span class="small muted" id="pinyinFocusExerciseCount"></span></div>
    <div class="row"><button id="pinyinFocusSwitch" type="button">Switch challenge type</button><span class="small muted" id="pinyinFocusLoopStatus">Continuous practice</span></div>
@@ -378,6 +378,9 @@ function showConnectionChart(index){
  });
  box.appendChild(grid);
  const note=document.createElement('p');note.className='small muted';note.style.marginTop='12px';note.textContent='These words belong only to this Word Connections collection. They do not enter My Words or the regular flashcard deck.';box.appendChild(note);
+ const practice=document.createElement('button');practice.className='primary';practice.style.width='100%';practice.style.marginTop='10px';practice.textContent='Practice Related Pinyin';
+ practice.onclick=()=>startConnectionPinyinPractice(index);
+ box.appendChild(practice);
 }
 $('connectionSelect').onchange=e=>showConnectionChart(Number(e.target.value));
 $('connectionImport').onclick=async()=>{
@@ -527,6 +530,25 @@ function showPinyinFocusWord(hanzi){
 $('pinyinFocusSelect').onchange=e=>{if(e.target.value)showPinyinFocusWord(e.target.value);};
 $('pinyinFocusRemove').onclick=()=>{const h=$('pinyinFocusSelect').value;if(!h)return;savePinyinFocus(getPinyinFocus().filter(x=>x!==h));$('pinyinFocusExercise').classList.add('hidden');renderPinyinFocus();renderList();};
 let pinyinFocusMode=0,pinyinFocusMisses={};
+function startConnectionPinyinPractice(collectionIndex){
+ const collection=getConnections()[collectionIndex];
+ if(!collection){return;}
+ const unique=new Map();
+ collection.words.forEach(w=>{if(w.hanzi&&w.pinyin)unique.set(w.hanzi,{hanzi:w.hanzi,pinyin:w.pinyin,meaning:w.meaning||'',source:collection.title});});
+ const anchor=findPinyinWord(collection.anchor);
+ if(anchor&&anchor.pinyin)unique.set(anchor.hanzi,anchor);
+ const items=[...unique.values()];
+ if(!items.length){$('connectionStatus').textContent='This word family has no Pinyin entries to practise yet. Add Pinyin to the Pleco cards and import the category again.';return;}
+ pinyinFocusQueue=items;
+ pinyinFocusQueue.sort(()=>Math.random()-.5);
+ pinyinFocusIndex=0;pinyinFocusMisses={};pinyinFocusMode=0;
+ $('pinyinFocusExercise').classList.remove('hidden');
+ $('pinyinFocusFeedback').textContent='Practising '+collection.title+' · '+items.length+' words. This collection stays separate from My Words.';
+ $('pinyinFocusLoopStatus').textContent='Continuous word-family practice';
+ document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='difficult'));
+ ['study','quiz','writing','difficult','families','library','progress'].forEach(id=>$(id).classList.toggle('hidden',id!=='difficult'));
+ showPinyinFocusQuestion();
+}
 function startPinyinFocusExercise(){
  const selectedWords=getPinyinFocus();
  if(!selectedWords.length){$('pinyinFocusFeedback').textContent='First add difficult words from My Words.';return;}
