@@ -661,20 +661,23 @@ function showPinyinFocusQuestion(){
  });
  const pool=[item,...[...distractors.values()].sort(()=>Math.random()-.5).slice(0,3)];
  pool.sort(()=>Math.random()-.5).forEach(w=>{
-  const b=document.createElement('button');b.className='choice';
+  const b=document.createElement('button');b.type='button';b.className='choice';
   b.textContent=mode===0?formatPinyinToneMarks(w.pinyin):mode===1?w.hanzi:w.meaning;
-  b.onclick=()=>{
-   choices.querySelectorAll('button').forEach(x=>x.disabled=true);
-   if(b.textContent===answer){b.classList.add('correct');$('pinyinFocusFeedback').textContent='Correct! 很好！';}
-   else{
-    b.classList.add('wrong');$('pinyinFocusFeedback').textContent='The correct answer is '+answer+'.';
-    pinyinFocusMisses[item.hanzi]=(pinyinFocusMisses[item.hanzi]||0)+1;
-    choices.querySelectorAll('button').forEach(x=>{if(x.textContent===answer)x.classList.add('correct');});
-   }
-   $('pinyinFocusNext').classList.remove('hidden');
-  };
   choices.appendChild(b);
  });
+ // Delegate answer handling from the stable choices container for reliable mobile taps.
+ choices.onclick=(event)=>{
+  const b=event.target.closest('button.choice');
+  if(!b||b.disabled)return;
+  choices.querySelectorAll('button.choice').forEach(x=>x.disabled=true);
+  if(b.textContent===answer){b.classList.add('correct');$('pinyinFocusFeedback').textContent='Correct! 很好！';}
+  else{
+   b.classList.add('wrong');$('pinyinFocusFeedback').textContent='The correct answer is '+answer+'.';
+   pinyinFocusMisses[item.hanzi]=(pinyinFocusMisses[item.hanzi]||0)+1;
+   choices.querySelectorAll('button.choice').forEach(x=>{if(x.textContent===answer)x.classList.add('correct');});
+  }
+  $('pinyinFocusNext').classList.remove('hidden');
+ };
 }
 $('pinyinFocusQuiz').onclick=startPinyinFocusExercise;
 $('pinyinFocusNext').onclick=()=>{
